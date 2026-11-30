@@ -52,8 +52,12 @@ Suggests:
     quarto,
     scales,
     knitr,
-    rmarkdown, gifski,
-here, rlang, stringr, tidyr
+    rmarkdown, 
+    gifski,
+    here, 
+    rlang, 
+    stringr, 
+    tidyr
 Remotes:
     NOAA-EDAB/survdat,
     EFHSDM=noaa-akro/alaska-efh-ensemble-sdm
