@@ -175,29 +175,42 @@ plot_sdms <- function(
       # Draw legend at the end of each page AND on the very last layer
       is_page_end <- (y %% n_per_page == 0) || (y == terra::nlyr(rast))
       if (is_page_end) {
-        graphics::par(mgp = c(3, 0.1, 0))
-        terra::plot(
-          rast[[y]],
-          type = 'continuous',
-          range = rng,
-          col = cmocean::cmocean(pal)(64),
-          mar = c(2.5, 2.5, 1.5, 0.5),
-          legend.only = TRUE,
-          plg = list(
-            title = ifelse(
-              type == 'model',
-              'Mean Probability\nof Occurrence',
-              'Mean Residuals'
-            ),
-            title.cex = 1,
-            cex = 1,
-            horizontal = TRUE,
-            x = -73.5,
-            y = 36.5,
-            at = tks,
-            n = 4,
-            size = c(1, 2.5)
-          )
+        # Define exact color bar box in lon/lat coordinates
+        x0 <- -72.5; x1 <- -66.0
+        y0 <- 36;  y1 <- 36.8
+        
+        # 1. Color gradient bar + border
+        cols <- cmocean::cmocean(pal)(64)
+        graphics::rasterImage(
+          grDevices::as.raster(matrix(cols, nrow = 1)),
+          xleft = x0, ybottom = y0, xright = x1, ytop = y1
+        )
+        graphics::rect(x0, y0, x1, y1, border = "black", lwd = 0.8)
+        
+        # 2. Ticks + labels (adjust label_gap to move numbers closer/farther)
+        tk_x <- seq(x0, x1, length.out = length(tks))
+        graphics::segments(tk_x, y0, tk_x, y0 + 0.15, lwd = 0.8) # inward ticks
+        
+        label_gap <- 0.25 # <-- shrink or grow this to tune distance
+        graphics::text(
+          x = tk_x,
+          y = y0 - label_gap,
+          labels = sprintf("%.1f", tks),
+          cex = 0.85,
+          adj = c(0.5, 1)
+        )
+        
+        # 3. Title
+        graphics::text(
+          x = mean(c(x0, x1)),
+          y = y1 + 0.25,
+          labels = ifelse(
+            type == 'model',
+            'Mean Probability\nof Occurrence',
+            'Mean Residuals'
+          ),
+          cex = 0.9,
+          adj = c(0.5, 0)
         )
       }
     } #end y
