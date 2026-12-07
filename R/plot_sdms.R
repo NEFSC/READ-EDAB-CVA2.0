@@ -1,4 +1,4 @@
-#' @title Make SDm Plots
+#' @title Make SDM Plots
 #' @description
 #' Produces SDM result and residual plots
 #'
@@ -127,8 +127,7 @@ plot_sdms <- function(
 
   ## 2. Main maps inner plotting function
   draw_maps <- function() {
-    
-    if(terra::nlyr(rast) == 12){
+    if (terra::nlyr(rast) == 12) {
       graphics::par(
         mfrow = c(4, 3),
         mar = c(2.2, 2.2, 1, 0.5),
@@ -136,16 +135,15 @@ plot_sdms <- function(
       )
     } else {
       graphics::par(
-        mfrow = c(2,ceiling(terra::nlyr(rast)/2)),
+        mfrow = c(2, ceiling(terra::nlyr(rast) / 2)),
         mar = c(2.2, 2.2, 1, 0.5),
         oma = c(0, 0, 0, 0)
       )
     }
-    
-    n_per_page <- terra::nlyr(rast)
-    
-    for (y in 1:terra::nlyr(rast)) {
 
+    n_per_page <- terra::nlyr(rast)
+
+    for (y in 1:terra::nlyr(rast)) {
       terra::plot(
         rast[[y]],
         type = 'continuous',
@@ -171,26 +169,31 @@ plot_sdms <- function(
       if (!is.null(stocks)) {
         terra::plot(stocks, add = T, lwd = 2)
       }
-      
+
       # Draw legend at the end of each page AND on the very last layer
       is_page_end <- (y %% n_per_page == 0) || (y == terra::nlyr(rast))
       if (is_page_end) {
         # Define exact color bar box in lon/lat coordinates
-        x0 <- -72.5; x1 <- -66.0
-        y0 <- 36;  y1 <- 36.8
-        
+        x0 <- -72.5
+        x1 <- -66.0
+        y0 <- 36
+        y1 <- 36.8
+
         # 1. Color gradient bar + border
         cols <- cmocean::cmocean(pal)(64)
         graphics::rasterImage(
           grDevices::as.raster(matrix(cols, nrow = 1)),
-          xleft = x0, ybottom = y0, xright = x1, ytop = y1
+          xleft = x0,
+          ybottom = y0,
+          xright = x1,
+          ytop = y1
         )
         graphics::rect(x0, y0, x1, y1, border = "black", lwd = 0.8)
-        
+
         # 2. Ticks + labels (adjust label_gap to move numbers closer/farther)
         tk_x <- seq(x0, x1, length.out = length(tks))
         graphics::segments(tk_x, y0, tk_x, y0 + 0.15, lwd = 0.8) # inward ticks
-        
+
         label_gap <- 0.25 # <-- shrink or grow this to tune distance
         graphics::text(
           x = tk_x,
@@ -199,7 +202,7 @@ plot_sdms <- function(
           cex = 0.85,
           adj = c(0.5, 1)
         )
-        
+
         # 3. Title
         graphics::text(
           x = mean(c(x0, x1)),
@@ -224,12 +227,12 @@ plot_sdms <- function(
     fig_h <- 5
     fig_w <- 11
   }
-  
+
   # Save Maps as PDF
   grDevices::pdf(paste0(fig_name, ".pdf"), width = fig_w, height = fig_h)
   draw_maps()
   grDevices::dev.off()
-  
+
   # Save Maps as PNG
   grDevices::png(
     paste0(fig_name, ".png"),
