@@ -27,9 +27,9 @@ plot_effort <- function(
 
   for (y in 1:length(years)) {
     for (m in months) {
-      i <- which(data[,month_col] == m & data[,year_col] == years[y])
+      i <- which(data[, month_col] == m & data[, year_col] == years[y])
       if (length(i) != 0) {
-        mat[y, m] <- sum(data[i,pa_col], na.rm = T)
+        mat[y, m] <- sum(data[i, pa_col], na.rm = T)
       }
     }
   }
@@ -45,13 +45,17 @@ plot_effort <- function(
     xlab = 'Year',
     ylab = "Month"
   )
-  axis(1, at = seq(0, 1, by = 0.2), labels = seq(1993, 2023, length.out = 6))
-  axis(
+  graphics::axis(
+    1,
+    at = seq(0, 1, by = 0.2),
+    labels = seq(1993, 2023, length.out = 6)
+  )
+  graphics::axis(
     2,
     at = seq(0, 1, by = 0.2),
     labels = month.abb[seq(1, 12, length.out = 6)]
   )
-  box()
+  graphics::box()
   grDevices::dev.off()
 
   # Save Maps as PNG
@@ -71,12 +75,16 @@ plot_effort <- function(
     xlab = 'Year',
     ylab = "Month"
   )
-  axis(1, at = seq(0, 1, by = 0.2), labels = seq(1993, 2023, length.out = 6))
-  axis(
+  graphics::axis(
+    1,
+    at = seq(0, 1, by = 0.2),
+    labels = seq(1993, 2023, length.out = 6)
+  )
+  graphics::axis(
     2,
     at = seq(0, 1, by = 0.2),
     labels = month.abb[seq(1, 12, length.out = 6)]
   )
-  box()
+  graphics::box()
   grDevices::dev.off()
 }
