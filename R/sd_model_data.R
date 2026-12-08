@@ -1,37 +1,36 @@
 #' @title Calculate Standard Deviation on MOM6 Data
-#' @description
-#' Calculate monthly standard deviations from raw model data across the entire provided timeseries. This is built specifically for MOM6 output, but would work on any rasterStack of gridded data.
+#' @description Calculate monthly or global standard deviations from raw model data across the entire provided timeseries. This is built specifically for MOM6 output, but would work on any spatRaster of gridded data.
 #'
-#' @param raw_list List of output rasters from \code{pull_mom6_hindcast} or \code{pull_mom6_forecast}
+#' @param raw spatRaster from \code{pull_mom6_hindcast} or \code{pull_mom6_forecast}
+#' @param spatial_temporal TRUE/FALSE to determine how standard deviations are calculated If TRUE, standard deviation calculations are spatially and temporally explicit. If FALSE, the calculation occurs across space and time
 #'
-#' @return a list whose length is equal to the number of variables supplied, where each item in the list is a rasterStack of data associated with that variable
-#'
-#'@export
+#' @return If \code{spatial.temporal} is TRUE, a spatRaster is returned. If FALSE, a single value is returned.
 
-sd_model_data <- function(raw_list) {
-  sdList <- vector(mode = 'list', length = length(raw_list))
+sd_model_data <- function(raw, spatial_temporal) {
+  if (spatial_temporal) {
+    ## create monthly averages across space and time (months - should make this customizable at some point)
+    sds <- terra::tapp(
+      raw,
+      rep(1:12, times = terra::nlyr(raw) / 12),
+      fun = 'sd'
+    )
+    names(sds) <- month.abb
+  } else {
+    #calculate global average across layers and space
+    gMean <- mean(terra::global(raw, 'mean', na.rm = T)$mean) #first calculate global mean
 
-  for (x in 1:length(raw_list)) {
-    v <- raw_list[[x]]
+    squared_deviations <- (raw - gMean)^2 #then calculate squared differences
 
-    ## create monthly averages
-    sds <- NULL
-    for (m in 1:12) {
-      mn <- seq(m, raster::nlayers(v), by = 12) #grab all month xs from timeseries by creating a sequence
-      MNS <- raster::subset(v, mn) #subset raster brick
-      mm <- raster::calc(MNS, fun = sd, na.rm = T) #average
-      sds <- abind::abind(as.array(mm), sds, along = 3) #make array and bind together
-      #print(m)
-    } #end m
-    #convert to rasterBrick
+    #Get the sum of all these squared deviations
+    sum_of_squares_df <- terra::global(squared_deviations, "sum", na.rm = TRUE)
+    total_sum_of_squares <- sum(sum_of_squares_df$sum)
 
-    sds <- raster::brick(sds)
-    raster::extent(sds) <- raster::extent(v) #make the extent the same as v
-    raster::crs(sds) <- raster::crs(v)
-    names(sds) <- 1:12
-    sdList[[x]] <- sds
-  } #end x
+    #get n-1
+    N_minus_1 <- sum(terra::global(raw, "notNA")$notNA) - 1
 
-  #names(sdList) <- names(rastList)
-  return(sdList)
+    #Take the square root of the variance to get your single final SD value
+    sds <- sqrt(total_sum_of_squares / N_minus_1)
+  } #end if spatial.temporal
+
+  return(sds)
 } #end function

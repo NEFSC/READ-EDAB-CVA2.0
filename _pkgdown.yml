@@ -12,19 +12,26 @@ reference:
   - build_sdm
   - starts_with("calculate_")
   - pseudo_r2_brt
+  - calculate_directionality
+  - get_edges
+  - get_kde
 - title: "Create Outputs"
   desc: "Functions used to create figures, tables and output files"
 - contents:
   - starts_with("make_")
+  - starts_with("plot_")
 - title: "Data Processing"
   desc: "Functions used to pull and process data"
 - contents:
   - build_fisheries_raster
+  - build_fisheries_df
   - match_guilds
   - match_pa_model_rasters
+  - match_fisheries_environment_data
   - merge_fisheries_rasters
+  - merge_fisheries_dfs
   - normalize_model_data
-  - normalize_variable_weights
+  - normalize_variable_importance
   - predict_to_raster
   - starts_with("pull_")
   - rank_exposure
@@ -45,3 +52,12 @@ reference:
   - save_auc_brt
   - save_tss_brt
   - sd_model_data
+- title: "Helper Functions"
+  desc: "Functions used within other functions to help with mundane tasks"
+- contents:
+  - build_preds_df
+  - prep_time_step_df
+  - prep_time_step_stack
+  - split_species_stocks
+  - force_wide
+  - repair_names
