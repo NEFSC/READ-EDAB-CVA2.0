@@ -12,7 +12,7 @@ This package performs the analysis - building species distribution models,
 performing exposure, and sensitivity calculations - for the Climate Vulnerability Assessment 
 2.0 - the spatially explicit version of the Climate Vulnerability Assessment.
 
-### Please consult the [CVA2.0 Manual](https://nefsc.github.io/READ-EDAB-CVA2.0Manual/) for the methods used in CVA2.0.
+### Please consult the [CVA2.0 Manual](https://nefsc.github.io/READ-EDAB-CVA2.0Manual/) for the methods used in CVA2.0 for the Northeast US.
 
 ## Installation
 

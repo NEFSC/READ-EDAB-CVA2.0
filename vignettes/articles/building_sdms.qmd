@@ -1,0 +1,18 @@
+---
+title: "Building Species Distribution Models"
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: '#>'
+---
+
+```{r}
+#| label: setup
+library(spatialcva)
+```
+
+# Overview
+
+Species Distribution Models (SDMs) are the basis of the exposure and distribution shift analyses. The SDMs are what allow the final vulnerability product to be spatially explicit and account for species habitat use.
+
+The CVA2.0 uses an ensemble modeling approach. This means that several different SDMs are built and combined based on their performance. The `spatialcva` package provides functionality to build each component model and the final ensemble. 

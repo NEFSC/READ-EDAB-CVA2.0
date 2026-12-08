@@ -1,0 +1,409 @@
+---
+title: "Data Preparation"
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: '#>'
+---
+
+```{r}
+#| label: setup
+library(spatialcva)
+```
+
+# Overview
+
+This article outlines the functions and workflows necessary to download, standardize, and combine the fisheries and environmental data necessary to build the species distribution models.
+
+# Fisheries Data
+
+The function `standardize_fisheries_data` can be used to standardize provided csv files or pull NEFSC survey or observer data from NEFSC databases via `survdat` for NEFSC survey data or ROracle for observer data. `standardize_fisheries_data` provides a single function to format data in a way that will be accepted by downstream functions. If you are pulling together data from a variety of sources, you will likely still need to manipulate data outside of this function to make sure that data are in a single csv file and that dates and times are in the correct format.
+
+## Database Queries
+
+To pull NEFSC survey or observer data, a channel from the package `dbutils` must be provided:
+
+```{r}
+#| eval: false
+surv <- standardize_fisheries_data(data_type = 'Surveys', 
+                         channel = dbutils::connect_to_database(server="YOURSERVERNAME",uid="YOURUSERNAME"),
+                         yr_range = c(1993, 2023))
+```
+
+A pop-up will ask for your password to access the database. The function will handle the data pull and standardization. Depending on the size of the year range provided and your hardware, this call can take upwards of 15 minutes, especially for observer datasets. Because of this, it is highly recommended that you save the data locally once pulled.
+
+## Standardize CSV Data
+
+To standardize CSV data, a file path to the csv file; column names corresponding to station IDs; decimal longitude, decimal latitude; date; presence/absence or count of the species; and species name are necessary. The function loads the csv file and subsets the data.frame to the necessary columns.
+
+```{r}
+#| eval: false
+neamap <- standardize_fisheries_data(
+  data_type = 'CSV',
+  csv = "neamap.csv",
+  csv_columns = c(
+    'station',
+    'lon',
+    'lat',
+    'date',
+    'present_absent',
+    'SCI_NAME'
+  ),
+  yr_range = c(1993, 2023)
+)
+```
+
+The function results in a data.frame being transformed from this:
+
+```{r}
+#| echo: false
+exRaw <- read.csv('GOP_092025.csv')
+head(exRaw[,-1])
+```
+
+To this:
+
+```{r}
+#| echo: false
+exSt <- read.csv('GOP.csv')
+head(exSt[,-1])
+```
+
+## Combining Fisheries Datasets
+
+Once all fisheries datasets are standardized, species presence/absence needs to be matched to the desired spatiotemporal resolution for each species. This is done by matching the observations to a provided netcdf file containing the desired spatial grid and timestamps. Species presence/absence is determined of the desired species by looking for all possible species names (`all_names`) and then calculated on the desired timestep within each grid cell. The function is designed to convert both count and presence-absence data into presence-absence.
+
+If data come from fisheries dependent sources (`is_obs == TRUE`), then a threshold is applied before the raster is created, following McHenry et al 2019; rasters are only created if the species is present at least 30 times throughout the dataset.
+
+```{r}
+#| eval: false
+#| echo: true
+pa.df <- build_fisheries_df(data = csv, #csv output from standardize_fisheries_data
+                           is_obs = FALSE, #TRUE/FALSE flag
+                           grid = "link_to_netcdf_grid.nc", 
+                           origin = '1993-01-01', #origin of grid timeseries
+                           tm_multiplier = 86400, #if timeseries is POSIX (seconds since origin), convert to a useable timestep; defaults to 86400 to convert from seconds to days
+                           all_names = "Atlantic cod ,ATLANTIC COD ,Gadus morhua,Cod Atlantic,GADUS MORHUA") #all possible names for the desired species across data sources
+```
+
+If you have multiple data sources to combine, `merge_fisheries_df` will determine the presence-absence of a species on the desired grid across multiple data.frames within a directory. All data.frames must be saved as csv files and be within the same directory, which is then passed to the function.
+
+```{r}
+#| eval: false
+#| echo: true
+pa.merged <- merge_fisheries_dfs(dir)
+```
+
+## Fisheries Data Wrapper Functions
+
+There are two wrapper functions to build and combine the fisheries data frames.
+
+`save_df_wrapper` provides a wrapper for `build_fisheries_df`:
+
+```{r}
+#| eval: false
+#| echo: true
+#to run the wrapper function for all species and possible sources:
+future::plan(multisession, workers = 8)
+checks <- furrr::future_map(
+  1:nrow(args),
+  ~ save_df_wrapper(
+    csv_name = args$source[.x],
+    spp = args$spp[.x],
+    spp_names = args$all_names[.x],
+    is_obs = args$is_obs[.x],
+    skip = F,
+    grid = "http://psl.noaa.gov/thredds/dodsC/Projects/CEFI/regional_mom6/cefi_portal/northwest_atlantic/full_domain/hindcast/monthly/regrid/r20250715/tos.nwa.full.hcast.monthly.regrid.r20250715.199301-202312.nc",
+    force_overwrite = TRUE
+  ),
+  .progress = T,
+  .options = furrr_options(scheduling = FALSE)
+)
+future::plan(sequential)
+```
+
+`args` is a data.frame containing one row for each species and columns containing the necessary source names, species names, and observation flags. The code below illustrates how to build this data frame.
+
+The arguments data.frame relies on two preexisting files: 1. A species list (`spp.list`) containing the species names and all other possible names that could be included in all potential sources' species lists.
+
+2.  A sources matrix (`sources`) containing a TRUE/FALSE matrix where each row is a species and each column is a potential source. If the value in the matrix is TRUE, then that source should be used for that species. This is used to exclude sources where the sample methods are not fit for the species. For example, this method can be used excluded longline data from benthic invertebrate analyses.
+
+Similar to sources, the below code also generates a TRUE/FALSE binary vector to flag which data sources are considered observer datasets and need to be filtered before they are matched to the desired grid. This vector (`is.obs.key`) needs to have the same length as the number of columns in `sources`.
+
+```{r}
+#| eval: false
+#| echo: true
+#load TRUE/FALSE matrix to determine which data sources should be used for each species 
+source.key <- read.csv('sources.csv')
+
+#flags which sources are observer based (ie fisheries dependent datasets)
+is.obs.key <- c(F, T, F, F, F, F, F, F, F, T, F, F, T, T, T, T, F, F, F) 
+
+#build argument matrix to pass along to wrapper function through furrr
+args <- NULL
+for (x in 1:nrow(spp.list)) { #spp.list is a data.frame containing the species names (`Common.Name`) and other possible names that could be found across the source data frames
+  sFlag <- unlist(as.vector(source.key[
+    which(source.key$Common.Name == spp.list$Common.Name[x]),
+    -c(1)
+  ])) #pull T/F flags from sources key
+  sSources <- source.names[sFlag] #use flags to subset source names
+  sObs <- is.obs.key[sFlag] #use flags to subset obs.key
+  altNames <- paste(
+    spp.list$Common.Name[x],
+    spp.list$COM_NAME[x],
+    spp.list$Scientific.Name[x],
+    spp.list$Alternate.Name[x],
+    spp.list$SCI_NAME[x],
+    spp.list$SCI_NAME_ALT[x],
+    spp.list$SCI_NAME_ALT2[x],
+    sep = ','
+  )
+
+  a <- data.frame(
+    spp = spp.list$Name[x],
+    is_obs = sObs,
+    source = sSources,
+    all_names = altNames
+  )
+  args <- rbind(args, a)
+}
+```
+
+`combine_fisheries_dfs_wrapper` provides a wrapper for `merge_fisheries_dfs`:
+
+```{r}
+#| eval: false
+#| echo: true
+
+future::plan(multisession, workers = 8)
+combs <- furrr::future_map(
+  1:nrow(spp.list),
+  ~ combine_fisheries_dfs_wrapper(
+    name = spp.list$Name[.x], #this vector needs to match the species-specific folder names 
+    skip = F,
+    force_overwrite = T
+  ),
+  .progress = T
+)
+future::plan(sequential)
+```
+
+This wrapper function only needs the species name to load in the csvs appropriately.
+
+# Environmental Data
+
+## Pulling MOM6 Data
+
+The original workflow utilizes the Modular Ocean Model (MOM6) output from the Northeast Shelf. The `pull_mom6_hindcast` and `pull_mom6_forecast` functions provided in the package are designed to pull any MOM6 output from the Changing Ecosystem and Fisheries Initiative (CEFI) portal.
+
+The function `pull_mom6_hindcast` is designed to pull data from the hindcast simulations:
+
+```{r}
+#| eval: false
+ rawH <- pull_mom6_hindcast(jsonURL = "hindcast.json", #link to json file associated with desired domain
+                           req_var = 'Bottom Temperature', #name of variable(s) to be pulled
+                           release = 'r20230520', #release code found in json table; corresponds to desired timeseries
+                           gt = 'regrid', #desired grid type found in json table
+                           of = 'monthly', #desired output timestamp as found in the json table
+                           bounds = c(-78,-65, 35,45), #desired bounding box to subset data to
+                           static = "static.nc", #a link to a static grid associated with the domain
+                           chunk_size = 50) #how big to make data chunks for improved data pulls
+```
+
+The function 'pull_mom6_forecast' pulls data from the specified forecast similations:
+
+```{r}
+#| eval: false
+ rawF <- pull_mom6_forecast(jsonURL = "forecast.json", #link to json file associated with desired domain
+                            req_var = 'Sea Water Potential Temperature at Sea Floor', #link to json file associated with desired domain; note that names may differ between the hindcast and forecast for the same domain
+                            release = 'r20250925', #forecast release code found in json table
+                            init = 'i202501', #initialization code found in json table
+                            gt = 'regrid', #remaining arguments are the same as in `pull_mom6_hindcast`
+                            of = 'monthly', 
+                            bounds = c(-78,-65, 35,45), 
+                            static = "static.nc",
+                            chunk_size = 50) 
+```
+
+Note that `pull_forecast` has the additional argument 'init' which represents the initalization date (start date). As of October 2025, the seasonal and decadal forecasts from MOM6 include 10 ensembles with slightly different initial forcing parameters. `pull_mom6_forecast` returns a list containing both the 4D array of data across all ensembles, and a 3D array of data averaged across the ensembles.
+
+For either function, the JSON file link can be found on the [CEFI portal](https://psl.noaa.gov/cefi_portal/) in the 'Data Access' tab. The arguments `req_var`, `release`, `gt`, `of`, `init`, and `ens` help specify which variables to pull, at what output frequency, and what grid to pull (raw vs regrid; the latter is recommended). These need to match their corresponding columns in the JSON file **exactly**. See the documentation for these functions for more details.
+
+Data pulls are relatively quick but it is recommended to save the outputs to avoid repeated pulls, which can upset the OpenDAP servers.
+
+## Data Normalization
+
+Unlike the data pulling functions, which are MOM6-specific, the data normalization functions will work on any gridded data product. Data are normalized with a z-score. The functions include the option to calculate and use a domain wide average and standard deviation or a spatially and temporally-explicit mean and standard deviation (one average/standard deviation for the timeseries or one across space for every timestep).
+
+```{r}
+#| eval: false
+#calculate average
+avg_data <- avg_model_data(raw_data, 
+                           spatial_temporal = FALSE) #spatial_temporal is a T/F flag stating whether or not to calculate averages across space and time 
+
+#calculate standard deviation
+sd_data <- sd_model_data(raw_data, 
+                         spatial_temporal = FALSE)
+
+#normalize data with z-score 
+norm_data <- normalize_model_data(
+    raw = raw_data,
+    avg = avg_data,
+    sd = sd_data,
+    spatial_temporal = FALSE
+  )
+```
+
+## MOM6 Wrapper Function
+
+The wrapper function `get_model_data_wrapper` allows you to quickly pull and normalize several different variables from the MOM6 hindcast or forecast. Each output (raw data, means/standard deviations, and normalized values) is saved to the `/SDM/Data/MOM6` directory.
+
+Note that pulled data are normalized to their own mean and standard deviation, so if you would like to normalize a forecast timeseries to a different time period, you will need to run the corresponding functions separately.
+
+```{r}
+#| eval: false
+
+#inputs: a data.frame of variable names to match json table, and desired abbreviations
+var.list <- data.frame(
+  Long.Name = c(
+    'Bottom Temperature',
+    'Bottom Oxygen',
+    'Sea Water Salinity at Sea Floor',
+    'Bottom Aragonite Solubility',
+    'Sea Surface Temperature',
+    'Sea Surface Salinity',
+    'Surface pH',
+    'Mixed layer depth (delta rho = 0.03)',
+    'Diazotroph new (NO3-based) prim. prod. integral in upper 100m',
+    'Small phyto. new (NO3-based) prim. prod. integral in upper 100m',
+    'Medium phyto. new (NO3-based) prim. prod. integral in upper 100m',
+    'Large phyto. new (NO3-based) prim. prod. integral in upper 100m',
+    'Small zooplankton nitrogen biomass in upper 100m',
+    'Medium zooplankton nitrogen biomass in upper 100m',
+    'Large zooplankton nitrogen biomass in upper 100m',
+    'Water column net primary production vertical integral',
+    'Downward Flux of Particulate Organic Carbon'
+  ),
+  Short.Name = c(
+    'bottomT',
+    'bottomO2',
+    'bottomS',
+    'bottomArg',
+    'surfaceT',
+    'surfaceS',
+    'surfacepH',
+    'MLD',
+    'diazPP',
+    'smallPP',
+    'mediumPP',
+    'largePP',
+    'smallZoo',
+    'mediumZoo',
+    'largeZoo',
+    'intNPP',
+    'POC'
+  )
+)
+
+
+#set up parallel workers with future and furrr
+future::plan(multisession, workers = 8)
+mom6_results <- furrr::future_map(
+  1:nrow(var.list),
+  ~ get_model_data_wrapper(
+    var_name = var.list$Long.Name[.x],
+    short_name = var.list$Short.Name[.x],
+    json_url = "https://psl.noaa.gov/cefi_portal/data_index/cefi_data_indexing.Projects.CEFI.regional_mom6.cefi_portal.northwest_atlantic.full_domain.hindcast.json",
+    release = "r20250715",
+    init = NA,
+    spatial_temporal = FALSE, #set normalization based on domain-wide averages and standard deviations
+    source = "hindcast",
+    mask_bathy = T,
+    bathy = bathy, #a spatRaster of bathymetry; must match extent of MOM6 output; with mask_bathy == TRUE and bathy_range = c(-1000,0), any values where the bathymetry is deeper than 1000 m will be converted to NA PRIOR to normalization 
+    bathy_range = c(-1000, 0),
+    force_overwrite = F #option to force overwrite if necessary (sometimes you can get a bad pull and need to overwrite)
+  ),
+  .progress = T,
+  .options = furrr_options(scheduling = FALSE) #sets dynamic scheduling such that when the analysis for one variable is complete, it moves to the next one in the list
+)
+future::plan(sequential)
+```
+
+# Matching Fisheries and Environmental Data
+
+The function `match_fisheries_environment_data` combines both the fisheries and modeled environmental data. There is also the option to add additional environmental variables such as bathymetry from additional sources.
+
+```{r}
+#| eval: false
+df <- match_fisheries_environment_data(
+  species_df = pa.df,
+  model_data = env_rasters, #a spatRaster containing one or multiple normalized environmental layers to match
+  add_static = TRUE,
+  static_variables = static_variables #a spatRaster of additional environmental data such as bathymetry data
+      )
+```
+
+Prior to modeling, correlated environmental variables should be removed. This action is performed by the `remove_corr` function.
+
+```{r}
+#| eval: false
+dfC <- remove_corr(df, 
+                   var_names = all_var_names) #all_var_names is a character vector of all the variables to look for correlations within
+```
+
+## Wrapper Function
+The function `prepare_dataframe_wrapper` serves as a wrapper for `match_fisheries_environment_data` and `remove_corr`. This function loads in the combined species presence-absence csv from `combine_fisheries_dfs_wrapper`/`merge_fisheries_dfs` and the normalized environmental data from `get_model_data_wrapper`. 
+
+```{r}
+#| eval: false
+options(future.globals.maxSize = Inf) #remove check for sharing large files so that normalized environmental data is shared across workers
+plan(multisession, workers = 4)
+combs <- future_map(
+  1:nrow(spp.list),
+  ~ prepare_dataframe_wrapper(
+    name = spp.list$Name[.x],
+    short_names = var.list$Short.Name,
+    release = 'r20250715',
+    spatial_temporal = FALSE,
+    mask_bathy = T,
+    all_env = F,
+    spp_key = spp.list,
+    feed_key = feeding,
+    hab_key = habitat,
+    add_static = T,
+    static_variables = statics,
+    rm_corr = T,
+    training_years = c(1993, 2019),
+    test_years = c(2020, 2023),
+    skip = F,
+    force_overwrite = F
+  ),
+  .progress = T,
+  .options = furrr_options(scheduling = FALSE)
+)
+plan(sequential)
+```
+
+This wrapper function has the option to merge all environmental rasters, or only ones specified by the species habitat and feeding guilds. If you want to match only a subset of rasters based on the species habitat and feeding behaviors, you will need to define these groups for each species in a data.frame, and build tables outlining which environmental variables correspond to each group. 
+
+```{r}
+#| label: Species List Format
+spp <- read.csv('spp_list.csv')
+head(spp)
+```
+
+The corresponding matrices that define which variables correspond to each guild should look like this:
+
+```{r}
+#| label: Feeding Guild Key Format
+feed <- read.csv('feeding_guilds.csv')
+head(feed)
+```
+
+```{r}
+#| label: Habitat Guild Key Format
+hab <- read.csv('habitat_guilds.csv')
+head(hab)
+```
+
+It is **critical** that the column names in the key files and the different habitat/feeding guild names in the species key are identical so that matching occurs correctly. 

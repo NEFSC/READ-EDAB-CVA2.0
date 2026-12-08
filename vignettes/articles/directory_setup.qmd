@@ -1,0 +1,95 @@
+---
+title: "About Wrapper Functions"
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: '#>'
+---
+
+```{r}
+#| label: setup
+library(spatialcva)
+```
+
+Climate Vulnerability Assessmments (CVAs) are often performed on several species of interest at once. In these instances, allowing processes to occur in parallel can significantly decrease processing time, especially for model building and predicting steps. Therefore, wrapper functions to handle data loading, processing, and saving were developed as part of the (CVA2.0 Workflows)[https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows] repo. 
+
+# Project Directory
+The wrapper functions handle the loading and saving of data objects to assist in code parallelization. Therefore, the project directory must be set up with the following structure: 
+
+![Directory Set Up](file directory w exposure.png)
+
+Each major analysis step (species distribution models [SDMs], Exposure, Sensitivity, Vulnerability, and Additional Metrics) has its own folder. Within all of these folders, with the exception of Sensitivity, each species has its own subdirectory containing the data and figures for that species.
+
+The wrapper functions and workflows outlined in the workflows repo utilize the `here` package to locate, load, and save data and figures. Running `here::i_am` at the start of your workflows will allow the wrapper functions to locate the data appropriately if you have set up the project directory as described above.
+
+```{r}
+#| eval: false
+#| echo: true
+here::i_am('path/to/script/in/project/script.R')
+```
+
+Species-specific subfolders can be built using a vector of species names. In the below example, this vector is a column in a data.frame (`spp.list`) containing other species-related data.  
+```{r}
+#| eval: false
+#| echo: true
+
+#make directory for each species if it doesn't exist; if directory exists, it is not changed
+for (x in 1:nrow(spp.list)) {
+  dir.create(file.path(here::here('SDMs'), 
+                       spp.list$Name[x]), 
+             showWarnings = T) #main folder
+  dir.create(
+    file.path(here::here("SDMs"), 
+              spp.list$Name[x], 
+              'input_csvs'),
+    showWarnings = T
+  )
+  dir.create(
+    file.path(here::here("SDMs"), 
+              spp.list$Name[x], 
+              'output_rasters'),
+    showWarnings = T
+  ) #output data folder
+  dir.create(
+    file.path(here::here("SDMs"), 
+              spp.list$Name[x], 
+              'model_output'),
+    showWarnings = T
+  ) #model_output folder
+  dir.create(
+    file.path(here::here("SDMs"), 
+              spp.list$Name[x], 
+              'model_output', 
+              'models'),
+    showWarnings = T
+  ) #model_output/models folder
+  dir.create(
+    file.path(
+      here::here("SDMs"),
+      spp.list$Name[x],
+      'model_output',
+      'eval_metrics'
+    ),
+    showWarnings = T
+  ) #model_output/eval_metrics folder
+  dir.create(
+    file.path(
+      here::here("SDMs"),
+      spp.list$Name[x],
+      'model_output',
+      'importance'
+    ),
+    showWarnings = T
+  ) #model_output/importance folder
+  dir.create(
+    file.path(here::here("SDMs"), 
+              spp.list$Name[x], 
+              'figures'),
+    showWarnings = T
+  ) #model_output folder
+}
+
+```
+
+#Running Code in Parallel
+The wrapper functions are written to facilitate running analyses in parallel across multiple species. In each article, examples of the corresponding wrapper function(s) are provided. Wrappers for complex/long analyses have logging and skip capacities to help track progress and avoid repeating completed tasks if output files already exist. 
