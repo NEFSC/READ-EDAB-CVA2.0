@@ -1,4 +1,4 @@
-#' @title Make SDm Plots
+#' @title Make SDM Plots
 #' @description
 #' Produces SDM result and residual plots
 #'
@@ -127,14 +127,23 @@ plot_sdms <- function(
 
   ## 2. Main maps inner plotting function
   draw_maps <- function() {
-    graphics::par(
-      mfrow = c(4, 3),
-      mar = c(2.2, 2.2, 1, 0.5),
-      oma = c(0, 0, 0, 0)
-    )
-    for (y in 1:terra::nlyr(rast)) {
-      draw_legend <- y == terra::nlyr(rast)
+    if (terra::nlyr(rast) == 12) {
+      graphics::par(
+        mfrow = c(4, 3),
+        mar = c(2.2, 2.2, 1, 0.5),
+        oma = c(0, 0, 0, 0)
+      )
+    } else {
+      graphics::par(
+        mfrow = c(2, ceiling(terra::nlyr(rast) / 2)),
+        mar = c(2.2, 2.2, 1, 0.5),
+        oma = c(0, 0, 0, 0)
+      )
+    }
 
+    n_per_page <- terra::nlyr(rast)
+
+    for (y in 1:terra::nlyr(rast)) {
       terra::plot(
         rast[[y]],
         type = 'continuous',
@@ -160,47 +169,75 @@ plot_sdms <- function(
       if (!is.null(stocks)) {
         terra::plot(stocks, add = T, lwd = 2)
       }
-    } #end y
 
-    # Draw the legend independently if it is the last panel
-    if (draw_legend) {
-      graphics::par(mgp = c(3, 0.1, 0))
-      terra::plot(
-        rast[[terra::nlyr(rast)]],
-        type = 'continuous',
-        range = rng,
-        col = cmocean::cmocean(pal)(64),
-        mar = c(2.5, 2.5, 1.5, 0.5),
-        legend.only = TRUE,
-        plg = list(
-          title = ifelse(
+      # Draw legend at the end of each page AND on the very last layer
+      is_page_end <- (y %% n_per_page == 0) || (y == terra::nlyr(rast))
+      if (is_page_end) {
+        # Define exact color bar box in lon/lat coordinates
+        x0 <- -72.5
+        x1 <- -66.0
+        y0 <- 36
+        y1 <- 36.8
+
+        # 1. Color gradient bar + border
+        cols <- cmocean::cmocean(pal)(64)
+        graphics::rasterImage(
+          grDevices::as.raster(matrix(cols, nrow = 1)),
+          xleft = x0,
+          ybottom = y0,
+          xright = x1,
+          ytop = y1
+        )
+        graphics::rect(x0, y0, x1, y1, border = "black", lwd = 0.8)
+
+        # 2. Ticks + labels (adjust label_gap to move numbers closer/farther)
+        tk_x <- seq(x0, x1, length.out = length(tks))
+        graphics::segments(tk_x, y0, tk_x, y0 + 0.15, lwd = 0.8) # inward ticks
+
+        label_gap <- 0.25 # <-- shrink or grow this to tune distance
+        graphics::text(
+          x = tk_x,
+          y = y0 - label_gap,
+          labels = sprintf("%.1f", tks),
+          cex = 0.85,
+          adj = c(0.5, 1)
+        )
+
+        # 3. Title
+        graphics::text(
+          x = mean(c(x0, x1)),
+          y = y1 + 0.25,
+          labels = ifelse(
             type == 'model',
-            'Mean Probability\nof Occurance',
+            'Mean Probability\nof Occurrence',
             'Mean Residuals'
           ),
-          title.cex = 1.25,
-          cex = 1.25,
-          horizontal = TRUE,
-          x = -73.5,
-          y = 36.5,
-          at = tks,
-          n = 4,
-          size = c(1, 2.5)
+          cex = 0.9,
+          adj = c(0.5, 0)
         )
-      )
-    }
+      }
+    } #end y
+  }
+
+  # Set dimensions dynamically before opening the PDF/PNG devices
+  if (terra::nlyr(rast) == 12) {
+    fig_w <- 8
+    fig_h <- 11
+  } else {
+    fig_h <- 5
+    fig_w <- 11
   }
 
   # Save Maps as PDF
-  grDevices::pdf(paste0(fig_name, ".pdf"), width = 8, height = 11)
+  grDevices::pdf(paste0(fig_name, ".pdf"), width = fig_w, height = fig_h)
   draw_maps()
   grDevices::dev.off()
 
   # Save Maps as PNG
   grDevices::png(
     paste0(fig_name, ".png"),
-    width = 8,
-    height = 11,
+    width = fig_w,
+    height = fig_h,
     units = "in",
     res = 300
   )

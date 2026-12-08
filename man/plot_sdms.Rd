@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot_sdms.R
 \name{plot_sdms}
 \alias{plot_sdms}
-\title{Make SDm Plots}
+\title{Make SDM Plots}
 \usage{
 plot_sdms(
   sdm,
