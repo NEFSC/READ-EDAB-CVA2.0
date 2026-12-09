@@ -13,8 +13,54 @@ library(spatialcva)
 
 # Overview 
 
+Exposure is one of the two scores that are used to estimate a species' vulnerability to future climate change. In the original methodology, exposure was estimated by asking experts to rank how much change a species would be exposed to by visually comparing maps of predicted change and species distribution. 
+
+In this iteration of the analysis, this overlap is quantified. Raw exposure for each climate factor is calculated monthly following the original methodology. These results are spatially averaged across months using the species distribution model (SDM) results as weights to account for habitat use. Factor-level scores are combined spatially using the logic rule from the original methodology. 
+
 # Raw Exposure
 
-# Factor Exposure 
+Exposure for each environmental variable or climate factor was calculated as a z-score: the difference in mean conditions between the future and present time period divided by the standard deviation of the present. In the CVA2.0, exposure for each factor was calculated monthly. 
+
+`calculate_raw_exposure` calculates the exposure scores using `avg_model_data`, `sd_model_data`, and `normalize_model_data`: 
+```{r}
+#| eval: false
+  raw_exp <- calculate_raw_exposure(
+    present = hindcast,
+    future = forecast,
+    spatial_temporal = T,
+    mask_bathy = T,
+    bathy = bathy,
+    bathy_range = c(-1000, 0)
+  )
+```
+
+Note that in this function, the `spatial_temporal` argument only controls how the present time series is handled. The future time series averages are always spatially and temporally explicit to make sure that the exposure values remain spatially and temporally explicit. 
+
+Following the original analysis, raw exposure scores for each climate factor were ranked from 1-4 based on the following cut offs:
+
+| Raw Exposure Score | Rank | Categorical Score | 
+|:---------:|:-----:|:-----:|
+| < 0.5 | 1   |   Low  |
+| 0.5 - 1.5 | 2  | Moderate   |
+| 1.5 - 2 | 3    |  High    |
+| > 2 | 4    |  Very High    |
+: Raw Exposure Scores and Corresponding Ranks
+
+This conversion is handled by the `rank_exposure` function: 
+```{r}
+#| eval: false
+ranked_exp <- rank_exposure(
+    exposure = raw_exp,
+    flip = TRUE
+)
+```
+
+The previous assessment assumed increases in all exposure factors led to decreased habitat quality. However, this may not necessarily be true for all of the new physical and biogeochemical variables that can now be included in the analysis thanks to improvments in modeling capacity over the past decade. For example, both increasing temperatures and decreasing oxygen concentrations lead to decreased habitat quality, however, warming temperatures would lead to a positive exposure score, whereas decreasing oxygen concentrations would lead to a negative exposure score. Therefore, raw exposure scores were multiplied by negative one when necessary to ensure that positive exposure for all factors indicated decreased habitat quality. 
+
+The `flip` argument is a TRUE/FALSE binary stating whether or not to multiply the exposure scores by negative one before ranking them. 
+
+# Species-Specific Factor Exposure 
+
+Once exposure has been ranked for each month, ranks are averaged spatially across months. The ensemble species distribution model is used as weights in this average to account for predicted habitat use. This is done separately for each climate factor relevant to the species' feeding and habitat preferences. 
 
 # Total Exposure 

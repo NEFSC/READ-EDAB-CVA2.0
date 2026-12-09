@@ -15,7 +15,9 @@ library(spatialcva)
 
 Species Distribution Models (SDMs) are the basis of the exposure and distribution shift analyses. The SDMs are what allow the final vulnerability product to be spatially explicit and account for species habitat use.
 
-The CVA2.0 uses an ensemble modeling approach. This means that several different SDMs are built and combined based on their performance. The `spatialcva` package provides functionality to build each component model and the final ensemble. 
+The CVA2.0 uses an ensemble modeling approach. This means that several different SDMs are built and combined based on their performance. The `spatialcva` package provides functionality to build each component model and the final ensemble. Plotting functions are also provided. 
+
+Final models were assessed both analytically with the Area under the Curve Statistic, and by experts. The package provides the functions needed to calculate both scores. 
 
 This article assumes that your data are prepared for modeling. See the Data Preparation article for related functions. 
 
@@ -277,3 +279,64 @@ plot_effort(
 ```
 
 ![Example Effort Grid](file directory w exposure.png)
+
+## Plotting Wrapper 
+
+The `plot_sdm_wrapper` function provides a single function to plot all SDM related figures. The function manages all required data loading and saves all figures in the appropriate folder for each species. 
+
+This function is not as computationally expensive as building the models, so it can be run with a simple for loop:
+
+```{r}
+#| eval: false
+for (x in 1:length(spp.list)) {
+  plot_sdm_wrapper(
+    spp = spp.list$Name[x],
+    model = 'ensemble',
+    type = 'hindcast',
+    release = 'r20250715',
+    init = NULL,
+    spatial_temporal = FALSE,
+    mask_bathy = TRUE,
+    rm_corr = TRUE,
+    training_years = c(1993, 2019),
+    component_models = c('brt', 'gam', 'maxent', 'sdmtmb'),
+    var_names = c(var.list$Short.Name, 'bathy', 'rugosity', 'dist2coast'),
+    coastline = landNE,
+    bathymetry = bathy
+  )
+  print(x)
+}
+```
+
+
+# Model Confidence Scoring 
+
+In lieu of providing data quality scores on the predicted change in climate factors like in the original methods, we asked experts to provide model confidence scores for the final ensemble model. In short, these scores quantified how well the final ensemble models met experts' expectations. See the CVA2.0 book for more information.
+
+## SDM Reports 
+
+To assist in this scoring process, experts were provided reports containing the ensemble model results, and information on the data used to generate the models. Functions are provided as part of this package to generate these reports. 
+
+In order to generate the reports, you will need: 
+
+1. Summary statistics for the models 
+2. Any desired figures 
+3. A .qmd template for the reports
+
+Summary statistics can be compiled using the `make_evaluation_csv` function: 
+
+## Model Confidence Scores
+
+Similar to sensitivity scores, experts were asked to review the ensemble model reports and submit initial scores. Experts had the opportunity to discuss their scores and revise them following the discussion. 
+
+`calculate_model_confidence` is built similarly to the sensitivity functions; it is built to work in a lapply framework. 
+```{r}
+#| eval: false
+species.data.list <- split(data, data$Species)
+#data is the combined data frame of all model confidence spreadsheets from scorers
+
+ species.conf <- lapply(species.data.list, calculate_model_confidence)
+
+ speciesMC <- do.call(rbind, species.conf)
+#this combines the list of vectors into a data.frame
+```
