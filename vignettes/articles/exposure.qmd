@@ -1,0 +1,20 @@
+---
+title: "Calculating Exposure"
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: '#>'
+---
+
+```{r}
+#| label: setup
+library(spatialcva)
+```
+
+# Overview 
+
+# Raw Exposure
+
+# Factor Exposure 
+
+# Total Exposure 

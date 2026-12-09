@@ -1,0 +1,12 @@
+---
+title: "Calculating Sensitivity"
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: '#>'
+---
+
+```{r}
+#| label: setup
+library(spatialcva)
+```

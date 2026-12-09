@@ -91,5 +91,5 @@ for (x in 1:nrow(spp.list)) {
 
 ```
 
-#Running Code in Parallel
+# Running Code in Parallel
 The wrapper functions are written to facilitate running analyses in parallel across multiple species. In each article, examples of the corresponding wrapper function(s) are provided. Wrappers for complex/long analyses have logging and skip capacities to help track progress and avoid repeating completed tasks if output files already exist. 

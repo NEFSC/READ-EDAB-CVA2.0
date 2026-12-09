@@ -384,7 +384,11 @@ combs <- future_map(
 plan(sequential)
 ```
 
-This wrapper function has the option to merge all environmental rasters, or only ones specified by the species habitat and feeding guilds. If you want to match only a subset of rasters based on the species habitat and feeding behaviors, you will need to define these groups for each species in a data.frame, and build tables outlining which environmental variables correspond to each group. 
+### Subsetting Data
+
+#### By Feeding and Habitat Guilds
+
+This wrapper function has the option to merge all environmental rasters, or only ones specified by the species habitat and feeding guilds with the `all_env` TRUE/FALSE flag. If you want to match only a subset of rasters based on the species habitat and feeding behaviors, you will need to define these groups for each species in a data.frame, and build tables outlining which environmental variables correspond to each group. 
 
 ```{r}
 #| label: Species List Format
@@ -407,3 +411,8 @@ head(hab)
 ```
 
 It is **critical** that the column names in the key files and the different habitat/feeding guild names in the species key are identical so that matching occurs correctly. 
+
+#### Into Training and Test Data 
+The wrapper function automatically subsets the final dataset into a training and test dataset, based on the time periods defined in `training_years` and `test_years`. The training dataset is used to build the models and the test dataset is used to evaluate the models. 
+
+Because the goal of this analysis is to predict future species distributions, we evaluated the models based on their abilities to predict near future species distributions in a leave-one-out type evaluation, leaving the last few years of data out of the analysis and testing the model on these last few years. 

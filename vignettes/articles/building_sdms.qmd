@@ -16,3 +16,264 @@ library(spatialcva)
 Species Distribution Models (SDMs) are the basis of the exposure and distribution shift analyses. The SDMs are what allow the final vulnerability product to be spatially explicit and account for species habitat use.
 
 The CVA2.0 uses an ensemble modeling approach. This means that several different SDMs are built and combined based on their performance. The `spatialcva` package provides functionality to build each component model and the final ensemble. 
+
+This article assumes that your data are prepared for modeling. See the Data Preparation article for related functions. 
+
+# Component Models 
+
+For each of the four component models, we must: 
+
+1. Build and simplify the model
+2. Calculate the importance of variables in the model 
+3. Predict the model for the desired timeseries 
+4. Assess the skill of the model
+
+## Building the Model
+
+The function `build_sdm` will build all four component models. Methods within the function change based on the model type provided.
+
+- `gam` and `maxent` models use the EFHSDM package 
+- `brt` uses the `gbm`/`gmb3` packages following Braun et al 2023
+- `sdmtmb` uses the `sdmTMB` package
+    ** Note that this package was developed using sdmTMB v 1.1 
+
+```{r}
+#| eval: false
+mod <- build_sdm(
+              se = dfT, #dfT is your training dataset
+              pa_col = 'pa',
+              xy_col = c("grid.lon", "grid.lat"),
+              month_col = 'month',
+              year_col = 'year',
+              model = model, #model is a character string defining the desired model type 
+              var_names = var_names, #desired variable names for the model; used to subset dfT if necessary
+              year_range = all_years 
+            )
+```
+
+The function returns the model object of the desired type. 
+
+The model is simplified using package-specific methods for `gam`, `maxent`, and `brt`. No package-specific methods exist for `sdmtmb` so the model is simplified using backwards AIC selection. 
+
+## Calculating Variable Importance
+
+`calculate_variable_importance` deploys model-specific methods to estimate the importance of the variables in the final model. 
+
+```{r}
+#| eval: false
+imp <- calculate_sdm_variable_importance(
+              mod = mod,
+              se = dfT,
+              pa_col = 'pa',
+              xy_col = c("grid.lon", "grid.lat"),
+              month_col = 'month',
+              year_col = 'year',
+              model = model,
+              var_names = var_names
+            )
+```
+
+Similar to `build_sdm`, package-specific methods are deployed to calculate variable importance for all models except `sdmtmb`. Models were re-fit with fixed effects only, the target variable values were randomly shuffled, and the change in r-squared in comparison to the baseline was used to quantify variable importance. 
+
+## Predicting the Model
+
+`make_sdm_predictions` deploys model-specific methods to predict the model to the provided time series of environmental data. 
+
+```{r}
+#| eval: false
+preds <- make_sdm_predictions(
+              mod = mod,
+              model = model,
+              rasts = env_rasters,
+              static_variables = terra::unwrap(static_variables),
+              se = dfT,
+              pa_col = 'pa',
+              month_col = 'month',
+              year_col = 'year',
+              xy_col = c("grid.lon", "grid.lat")
+            )
+```
+
+## Assessing the Model 
+
+Finally, the component models are assessed using Area under the Receiver Operator Curve (AUC). The `calculate_sdm_auc` function has the option to calculate this metric based on cross-validation (`data_type = 'cv'`) results or an external dataset not used to train the model (`data_type = 'external'`). For the CVA2.0, we use the latter method. 
+
+```{r}
+#| eval: false
+ev <- calculate_sdm_auc(
+              model = model,
+              data_type = 'external',
+              data = dfTest,
+              prediction_rasters = preds
+            )
+```
+
+## Wrapper Function
+
+All of the above steps for building, calculating variable importance, predicting, and evaluating the component models are combined in the `component_sdms_wrapper` function: 
+
+```{r}
+#| eval: false
+future::plan(multisession, workers = 8)
+combs <- furrr::future_map(
+  1:length(sppnames),
+  ~ component_sdms_wrapper(
+    spp = sppnames[.x],
+    model = 'brt', #we chose to run each model separately for memory and tracking purposes, but the future_map call could be altered to run all component models for all species
+    dyn_names = var.list$Short.Name,
+    release = 'r20250715',
+    spatial_temporal = FALSE,
+    mask_bathy = T,
+    rm_corr = T,
+    static_variables = statics,
+    training_years = c(1993, 2019),
+    test_years = c(2020, 2023),
+    all_years = c(1993, 2035),
+    skip = F
+  ),
+  .progress = T,
+  .options = furrr_options(scheduling = FALSE)
+)
+future::plan(sequential)
+```
+
+`component_sdm_wrapper` contains skip functionality to avoid repeating steps and logging functionality to track progress. All outputs from individual functions are saved in the `model_outputs` directory for each species.
+
+# Ensemble Model
+
+Building the final ensemble model uses `build_sdm`, `make_sdm_predictions`, and `calculate_sdm_auc` as described above with `model = 'ens'`. The methods use the EFHSDM package for model building. Weights are calculated using the component model AUCs, normalized between 0 and 1 with a Gini score.
+
+All steps are combined in the `ensemble_sdms_wrapper`: 
+
+```{r}
+#| eval: false
+future::plan(multisession, workers = 8)
+combs <- furrr::future_map(
+  1:length(spp.list$Name),
+  ~ ensemble_sdms_wrapper(
+    spp = spp.list$Name[.x],
+    models = c('brt', 'gam', 'maxent', 'sdmtmb'),
+    dyn_names = var.list$Short.Name,
+    release = 'r20250715',
+    spatial_temporal = FALSE,
+    mask_bathy = T,
+    rm_corr = T,
+    static_variables = statics,
+    training_years = c(1993, 2019),
+    test_years = c(2020, 2023),
+    skip = F
+  ),
+  .progress = T,
+  .options = furrr_options(scheduling = FALSE)
+)
+future::plan(sequential)
+```
+
+Similar to `component_sdm_wrapper`, this wrapper function contains skip and logging functionalities (although this is significantly faster than building the component models so it is not truely necessary).
+
+The wrapper also provides the option to subset the component models if desired via the `models` argument. 
+
+# Runtimes 
+
+Building the ensemble SDMs is the most time consuming portion of the workflow, depending on the number of species you are working with, so utilizing the wrapper functions and parallelizing the code whenever possible is highly recommended. 
+
+Below are example run times for the final model runs for the Northeast CVA2.0 with 41 target species (one species did not have enough presences for models to converge). Final datasets for each species had 100,000+ observations and were not downsampled. Models were run in an RStudio container, with 16 cores and 96GB of available memory to allow for parallelization. 
+
+|         | GAM | MAXENT | BRT | sdmTMB | Ensemble | 
+|:---------:|:-----:|:-----:|:-----:|:-----:|:-----:|
+| Number of Cores | 8   |   6  |   8   |  4  | 8 |
+| Total Run Time in Parallel (days) | 3  | 11.3   |  0.9   |  2.7   | 0.03 |
+| Average Model Run Time (hrs) | 14.2    |  39.8    |   4.2    | 6.6   | 0.1 |
+: Model Run Times
+
+# Figures
+
+## Model Results
+The functions `plot_sdms`, `plot_variable_radars`, and `plot_effort` are available to plot the ensemble SDM results. 
+
+`plot_sdms` produces maps of model results or residuals on the provided timestep (i.e. if monthly averages are provided, maps will be of the monthly averages). If residuals are requested, a histogram of all residuals is also plotted. Both pngs and pdfs are generated in the designated directory. 
+
+```{r}
+#| eval: false
+ #plot monthly maps
+  plot_sdms(
+    sdm = avgHSM, #a monthly average of results
+    stocks = stocks, #a spatVector of stock polygons to add if desired
+    coastline = coastline,
+    bathymetry = bathymetry,
+    panel_names = month.abb, 
+    type = 'model',
+    fig_name = 'mean_SDM_monthly_ensemble'
+  )
+```
+
+![Example SDM Results Figure](file directory w exposure.png)
+
+To plot residuals, setting `type = 'residuals'` will change the color bar. The function can calculate residuals if observations and the model results are provided. 
+
+```{r}
+#| eval: false
+plot_sdms(
+    sdm = abund, #raw results here
+    obs = obs, #observations either as a data frame or a raster
+    xy_col = c("grid.lon", "grid.lat"),
+    time_col = 'month',
+    panel_names = month.abb,
+    stocks = stocks,
+    coastline = coastline,
+    bathymetry = bathymetry,
+    type = 'residuals',
+    fig_name = 'mean_residuals',
+    hist_name = 'hist_residuals'
+  )
+```
+
+![Example Residuals Figure](file directory w exposure.png)
+
+## Variable Importance
+
+`plot_variable_radars` produces a radar or spider plot illustrating relative variable importance for the given species models. 
+
+The outputs of variable importance vary slightly between models and the package-level methods used to calculate them. Therefore, the `normalize_variable_importance` function normalizes all of the variable importance values to 0 to 1 for each model so that the values can be compared across the models. The function also uses the ensemble weights to perform a weighted average of the variable importances across models to estimate variable importance to the ensemble model. 
+
+```{r}
+#| eval: false
+#create variable importance
+  var_imp <- normalize_variable_importance(
+    vars = dyn_vars, #names of variables to include
+    ens_weights = weights, #component model weights in the ensemble
+    imp_list = imp_list #list of outputs from `calculate_sdm_variable_importance` for each model
+  )
+```
+
+`plot_variable_radars` can accept the output from `normalize_variable_importance`: 
+```{r}
+#| eval: false
+# plot variable importance
+plot_variable_radars(
+    variable_importance = var_imp,
+    fig_name = 'variable_importance'
+  )
+```
+
+![Example Radar Plot](file directory w exposure.png)
+
+## Effort Plots 
+
+To illustrate the temporal distribution of effort and species catches, matrix plots illustrating these efforts are generated with `plot_effort`. These are based on plots by Scott Large.
+
+```{r}
+#| eval: false
+# plot effort 
+plot_effort(
+    data = data, 
+    year_col = 'year',
+    month_col = 'month',
+    pa_col = 'pa',
+    years = 1993:2023,
+    months = 1:12,
+    fig_name = 'effort_grid'
+  )
+```
+
+![Example Effort Grid](file directory w exposure.png)
