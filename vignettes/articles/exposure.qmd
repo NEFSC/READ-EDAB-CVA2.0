@@ -34,7 +34,7 @@ Exposure for each environmental variable or climate factor was calculated as a z
   )
 ```
 
-Note that in this function, the `spatial_temporal` argument only controls how the present time series is handled. The future time series averages are always spatially and temporally explicit to make sure that the exposure values remain spatially and temporally explicit. 
+Note that in this function, the `spatial_temporal` argument only controls how the present time series is handled. The future time series averages are always spatially and temporally explicit to make sure that the exposure scores remain spatially and temporally explicit. 
 
 Following the original analysis, raw exposure scores for each climate factor were ranked from 1-4 based on the following cut offs:
 
@@ -55,12 +55,207 @@ ranked_exp <- rank_exposure(
 )
 ```
 
-The previous assessment assumed increases in all exposure factors led to decreased habitat quality. However, this may not necessarily be true for all of the new physical and biogeochemical variables that can now be included in the analysis thanks to improvments in modeling capacity over the past decade. For example, both increasing temperatures and decreasing oxygen concentrations lead to decreased habitat quality, however, warming temperatures would lead to a positive exposure score, whereas decreasing oxygen concentrations would lead to a negative exposure score. Therefore, raw exposure scores were multiplied by negative one when necessary to ensure that positive exposure for all factors indicated decreased habitat quality. 
+The previous assessment assumed increases in all exposure factors led to decreased habitat quality. However, this may not necessarily be true for all of the new physical and biogeochemical variables that can now be included in the analysis thanks to improvements in modeling capacity over the past decade. For example, both increasing temperatures and decreasing oxygen concentrations lead to decreased habitat quality, however, warming temperatures would lead to a positive exposure score, whereas decreasing oxygen concentrations would lead to a negative exposure score. Therefore, raw exposure scores were multiplied by negative one when necessary to ensure that positive exposure for all factors indicated decreased habitat quality. 
 
 The `flip` argument is a TRUE/FALSE binary stating whether or not to multiply the exposure scores by negative one before ranking them. 
 
 # Species-Specific Factor Exposure 
 
-Once exposure has been ranked for each month, ranks are averaged spatially across months. The ensemble species distribution model is used as weights in this average to account for predicted habitat use. This is done separately for each climate factor relevant to the species' feeding and habitat preferences. 
+Once exposure has been ranked for each month, ranks are averaged spatially across months. The ensemble species distribution model is used as weights in this average to account for predicted habitat use. 
+
+The `make_variable_exposure` function provides the functionality to calculate exposure for each provided climate factor across time or space with the `type` argument. 
+
+```{r}
+#| eval: false
+# `type = 'map'` averages the monthly ranked exposure timeseries across months to produce a single map
+  mapExp <- make_variable_exposure(
+    type = 'map',
+    ranked_exposure = exp_rasters,
+    sdm_raster = avgHSM
+  )
+  
+#`type = 'timeseries'` averages the monthly ranked exposure timeseries spatially to produce a single value for each month, resulting in an annual timeseries 
+  timeExp <- make_variable_exposure(
+    type = 'timeseries',
+    ranked_exposure = exp_rasters,
+    sdm_raster = avgHSM,
+    stock_polys = stocks
+  )
+```
+
+If `type = 'timeseries'`, you have the option to provide spatVectors representing areas of interest such as stock boundaries in the `stock_polys` argument. If a spatVector object is provided, averaging will across the entire domain and within the provided areas. If no object is provided, averaging will just occur over the entire provided domain.
+
+## Wrapper Function
+The function `variable_exposures_wrapper` is available in the Workflows repository. This function handles loading in stock polygons, if available, as well as the ranked exposure rasters and SDM results necessary for the averaging. 
+
+By default, the wrapper function only calculates species-specific exposure for climate factors used to build the models by matching raster names to column names in the training dataset. 
+
+```{r}
+#| eval: false
+for (x in 1:length(spp.list)) {
+  variable_exposures_wrapper(
+    spp = spp.list[x],
+    forecast_release = 'r20250925',
+    forecast_init = 'i202501',
+    hindcast_release = 'r20250715',
+    hindcast_yr_range = '20142023',
+    spatial_temporal = FALSE,
+    mask_bathy = T,
+    rm_corr = T,
+    dyn_vars = var.names,
+    training_years = c(1993, 2019)
+  )
+  print(x)
+}
+```
+
+This calculation could be parallelized if desired, but is light enough to run in a simple for loop in a few minutes. 
 
 # Total Exposure 
+
+Following the original analysis, factor level exposure values for each species are combined with a logic rule. The logic rule can be applied spatially (within grid cells) or temporally (within a single month). Like `make_variable_exposure`, this is controlled with the `type` argument.
+
+| Overall Exposure Score | Numeric Score | Logic Rule |
+|----|----|----|
+| Very High | 4 | 3 or more attributes or factors ≥ 3.5 |
+| High | 3 | 2 or more attributes or factors ≥ 3.0 |
+| Moderate | 2 | 2 or more attributes or factors ≥ 2.5 |
+| Low | 1 | All other scores |
+: Logic Rule 
+
+```{r}
+#| eval: false
+# total exposure spatially
+  mapTot <- make_total_exposure(
+    type = 'map',
+    variable_exposure = mapExp,
+    count_all = T,
+    variable_weights = NA,
+    weight_threshold = NA
+  )
+#total exposure across time
+timeAll <- make_total_exposure(
+    type = 'timeseries',
+    variable_exposure = timeExp,
+    count_all = T,
+    variable_weights = NA,
+    weight_threshold = NA
+  )
+```
+
+This calculation assumes that all available factors will be important to the amount of change a species is exposed to. Because we can estimate variable importance to each of the species' distributions, we can apply the logic rule to only a subset of climate factors based on their importance to the species' distribution, assuming these relationships will not change under future climate conditions. Therefore, `make_total_exposure` provides the option to calculate total exposure with a subset of variables with the `count_all` argument. 
+
+If `count_all = TRUE`, all provided factors are used to calculate total exposure. If `count_all = FALSE`, a named vector of variable importances must be provided via `variable_weights`. The vector names must match the names of the provided factor exposure rasters (if `type = 'map'`) or column names (if `type = 'timeseries'`) for subsetting to work properly. All factors with weights below the `weight_threshold` value will not be included in the total exposure calculation. 
+
+```{r}
+#| eval: false
+# total exposure spatially
+  mapImp <- make_total_exposure(
+    type = 'map',
+    variable_exposure = mapExp,
+    count_all = F,
+    variable_weights = var_imp, 
+    weight_threshold = 0.1
+  )
+  
+#total exposure across time
+  timeImp <- make_total_exposure(
+    type = 'timeseries',
+    variable_exposure = vecExp,
+    count_all = F,
+    variable_weights = var_imp,
+    weight_threshold = 0.1
+  )
+```
+
+## Wrapper Function
+
+The wrapper `total_exposures_wrapper` provides all the functionality to load in the necessary datasets to calculate total exposure across time and space. The wrapper also handles calculating total exposures from all factors and just important ones. 
+
+The wrapper performs two additional actions: 
+
+1. Calculates variable importance from climate factors only (excluding static variables such as time, bathymetry, etc) for subsetting by important variables 
+
+2. Calculates overall spatial averages of factor level and total exposure from maps for downstream analysis/reporting. Averages are calculated both across the domain and within areas of interest if desired. 
+
+```{r}
+#| eval: false
+for (x in 1:nrow(spp.list)) {
+  total_exposures_wrapper(
+    spp = spp.list$Name[x],
+    forecast_release = 'r20250925',
+    forecast_init = 'i202501',
+    hindcast_release = 'r20250715',
+    hindcast_yr_range = '20142023'
+  )
+  print(x)
+}
+```
+
+Similar to `variable_exposures_wrapper`, this calculation is light-weight enough to run through a for loop, but can be run in parallel if desired. 
+
+# Figures
+
+Two functions are available to plot the exposure results: `plot_variable_map_timeseries` and `plot_total_map_timeseries`. 
+
+`plot_variable_map_timeseries` provides options to plot either the factor-level exposures spatially or as a timeseries, depending on the provided data. Each climate factor gets a panel. If stock regions or other areas of interest are provided as polygons, they are mapped or deliniated in the timeseries by different point and line types.
+
+```{r}
+#| eval: false
+  plot_variable_map_timeseries(
+    data = varMaps,
+    stocks = stocks,
+    stock_key = stock_key, #used to abbreviate stock names
+    coastline = coastline,
+    bathymetry = bathymetry,
+    variable_df = variable_df,
+    fig_name = 'variable_exposure_maps'
+  )
+```
+
+`plot_total_map_timeseries` can produce the following plots:
+
+1) A map of total exposure
+2) A timeseries of total exposure across the regions, and within areas of interest if available
+3) A multi-panel plot containing both the map and timeseries 
+
+The plot type is designated by the data provided; if both raster and timeseries data are provided, the multi-panel plot is generated. If either the raster or timeseries are provided and the other option is `NULL`, the appropriate single panel plot is generated. 
+
+```{r}
+#| eval: false
+  plot_total_map_timeseries(
+    map = expMaps,
+    timeseries = vecExp,
+    stocks = stocks,
+    stock_key = stock_key,
+    metric = 'exposure',
+    coastline = coastline,
+    bathymetry = bathymetry,
+    fig_name = 'total_exposure_map_timeseries'
+  )
+```
+
+## Wrapper function 
+
+The wrapper function `plot_exposure_wrapper` handles plotting all exposure related outputs. It plots both the maps and timeseries of climate factor exposures, as well as standalone and multi-panel total exposure plots for exposure calculated from all possible factors, and from important factors. 
+
+```{r}
+#| eval: false
+for (x in 1:length(spp.list)) {
+  plot_exposure_wrapper(
+    spp = spp.list[x],
+    forecast_release = 'r20250925',
+    forecast_init = 'i202501',
+    hindcast_release = 'r20250715',
+    hindcast_yr_range = '20142023',
+    variable_df = varDF,
+    coastline = landNE,
+    bathymetry = bathy,
+    stock_key = stock_key,
+    var_key = var_key
+  )
+  print(x)
+}
+```
+
+Like other exposure functions, this is computationally inexpensive, so it can be run in a for loop or parallelized if desired. 
