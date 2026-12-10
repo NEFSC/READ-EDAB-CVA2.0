@@ -13,9 +13,9 @@ library(spatialcva)
 
 # Overview
 
-The sensitivity analysis follows the same methods as the original analysis: experts were asked to estimate species' sensitivity to climate change by assessing how different life history attributes would be impacted by climate change. A tally system was used to quantify scores and their certainty. Scores were collected using the Fish Stock Climate Vulnerability Assessment Portal, and exported as a csv. The functions described below outline how to calculate attribute scores and total sensitivity scores from this output. similar to the original analysis, a single value is produced for each species.  
+The sensitivity analysis follows the same methods as the original analysis: experts were asked to estimate species' sensitivity to climate change by assessing how different life history attributes would be impacted by climate change. A tally system was used to quantify scores and their certainty. Scores were collected using the Fish Stock Climate Vulnerability Assessment Portal, and exported as a csv. The functions described below outline how to calculate attribute scores and total sensitivity scores from this output. Similar to the original analysis, a single value is produced for each species.  
 
-All functions are based on code provided by Tyler Loughran and the Atlantic Highly Migratory Species Management Division, Office of Sustainable Fisheries.
+All functions are based on code provided by Tyler Loughran and the Atlantic Highly Migratory Species Management Division, Office of Sustainable Fisheries unless otherwise noted.
 
 # Attribute Scores
 Attribute scores were calculated using a weighted average following Equation 1 in Morrison et al 2015. Briefly, the number of tallies in each of the four bins is multiplied by a weight, summed, and divided by the total number of tallies (which would be 5 scorers per species x 5 tallies per scorer = 25). The weights that correspond to each bin are: 
@@ -122,7 +122,7 @@ The resulting sensitivity and data quality data.frames show the scores for each 
 
 # Mapping Sensitivity
 
-While the sensitivity calculation was not spatially explicit, it is helpful to map the sensitivity results to calculate vulnerability and reporting purposes. The function `make_sensitivity_raster` maps the sensitivity value(s) for a species using a template raster. Using the final exposure raster as a template is recommended so that the two rasters have the same spatial extent to make the plots easy to compare. 
+While the sensitivity calculation was not spatially explicit, it is helpful to map the sensitivity results to simplify the  vulnerability calculation and for reporting purposes. The function `make_sensitivity_raster` maps the sensitivity value(s) for a species using a template raster. Using the final exposure raster as a template is recommended so that the two rasters have the same spatial extent to make the plots easy to compare. 
 
 ```{r}
 #| eval: false
@@ -140,7 +140,7 @@ While the sensitivity calculation was not spatially explicit, it is helpful to m
     )
 ```
 
-If species sensitivity was quantified at the stock level, stock-level scores will be mapped to polygons if provided. The resulting raster can be plotted with `plot_total_map_timeseries`: 
+If species sensitivity was quantified at the stock level, stock-level scores will be mapped to polygons if provided as `stocks`. The resulting raster can be plotted with `plot_total_map_timeseries`: 
 
 ```{r}
 #| eval: false
