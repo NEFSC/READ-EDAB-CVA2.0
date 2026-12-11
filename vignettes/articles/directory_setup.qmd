@@ -16,7 +16,7 @@ Climate Vulnerability Assessmments (CVAs) are often performed on several species
 # Project Directory
 The wrapper functions handle the loading and saving of data objects to assist in code parallelization. Therefore, the project directory must be set up with the following structure: 
 
-![Directory Set Up](file directory w exposure.png)
+![Directory Set Up](directory.png)
 
 Each major analysis step (species distribution models [SDMs], Exposure, Sensitivity, Vulnerability, and Additional Metrics) has its own folder. Within all of these folders, with the exception of Sensitivity, each species has its own subdirectory containing the data and figures for that species.
 

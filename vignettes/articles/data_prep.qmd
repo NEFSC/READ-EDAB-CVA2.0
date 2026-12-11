@@ -13,13 +13,22 @@ library(spatialcva)
 
 # Overview
 
-This article outlines the functions and workflows necessary to download, standardize, and combine the fisheries and environmental data necessary to build the species distribution models.
+This article outlines the functions and workflows necessary to prepare the necessary data for the analysis. This includes: 
 
-# Fisheries Data
+1. Preparing the fisheries and environmental data necessary to build the species distribution models and calculate exposure 
+2. An overview of the steps necessary to collect the data to estimate sensitivity
+3. Preparing shapefiles of species stocks
+4. Prepare additional scoring sheets for directional effect and model confidence scores
+
+# Species Distribution Model and Exposure Data
+
+To build the species distribution models and calculate exposure, you will need to prepare the fisheries datasets, and download and normalize the environmental data. For the CVA2.0 on the Northeast Shelf, we used MOM6 hindcast and decadal forecast data. 
+
+## Fisheries Data
 
 The function `standardize_fisheries_data` can be used to standardize provided csv files or pull NEFSC survey or observer data from NEFSC databases via `survdat` for NEFSC survey data or ROracle for observer data. `standardize_fisheries_data` provides a single function to format data in a way that will be accepted by downstream functions. If you are pulling together data from a variety of sources, you will likely still need to manipulate data outside of this function to make sure that data are in a single csv file and that dates and times are in the correct format.
 
-## Database Queries
+### Database Queries
 
 To pull NEFSC survey or observer data, a channel from the package `dbutils` must be provided:
 
@@ -32,7 +41,7 @@ surv <- standardize_fisheries_data(data_type = 'Surveys',
 
 A pop-up will ask for your password to access the database. The function will handle the data pull and standardization. Depending on the size of the year range provided and your hardware, this call can take upwards of 15 minutes, especially for observer datasets. Because of this, it is highly recommended that you save the data locally once pulled.
 
-## Standardize CSV Data
+### Standardize CSV Data
 
 To standardize CSV data, a file path to the csv file; column names corresponding to station IDs; decimal longitude, decimal latitude; date; presence/absence or count of the species; and species name are necessary. The function loads the csv file and subsets the data.frame to the necessary columns.
 
@@ -69,7 +78,7 @@ exSt <- read.csv('GOP.csv')
 head(exSt[,-1])
 ```
 
-## Combining Fisheries Datasets
+### Building & Combining Fisheries Datasets
 
 Once all fisheries datasets are standardized, species presence/absence needs to be matched to the desired spatiotemporal resolution for each species. This is done by matching the observations to a provided netcdf file containing the desired spatial grid and timestamps. Species presence/absence is determined of the desired species by looking for all possible species names (`all_names`) and then calculated on the desired timestep within each grid cell. The function is designed to convert both count and presence-absence data into presence-absence.
 
@@ -94,7 +103,7 @@ If you have multiple data sources to combine, `merge_fisheries_df` will determin
 pa.merged <- merge_fisheries_dfs(dir)
 ```
 
-## Fisheries Data Wrapper Functions
+### Fisheries Data Wrapper Functions
 
 There are two wrapper functions to build and combine the fisheries data frames.
 
@@ -124,9 +133,11 @@ future::plan(sequential)
 
 `args` is a data.frame containing one row for each species and columns containing the necessary source names, species names, and observation flags. The code below illustrates how to build this data frame.
 
-The arguments data.frame relies on two preexisting files: 1. A species list (`spp.list`) containing the species names and all other possible names that could be included in all potential sources' species lists.
+The arguments data.frame relies on two preexisting files: 
 
-2.  A sources matrix (`sources`) containing a TRUE/FALSE matrix where each row is a species and each column is a potential source. If the value in the matrix is TRUE, then that source should be used for that species. This is used to exclude sources where the sample methods are not fit for the species. For example, this method can be used excluded longline data from benthic invertebrate analyses.
+1. A species list (`spp.list`) containing the species names and all other possible names that could be included in all potential sources' species lists.
+
+2.  A sources matrix (`sources`) containing a TRUE/FALSE matrix where each row is a species and each column is a potential source. Column names should match the csv file containing the data from that source. If the value in the matrix is TRUE, then that source should be used for that species. This is used to exclude sources where the sample methods are not fit for the species. For example, this method can be used excluded longline data from benthic invertebrate analyses.
 
 Similar to sources, the below code also generates a TRUE/FALSE binary vector to flag which data sources are considered observer datasets and need to be filtered before they are matched to the desired grid. This vector (`is.obs.key`) needs to have the same length as the number of columns in `sources`.
 
@@ -190,9 +201,9 @@ future::plan(sequential)
 
 This wrapper function only needs the species name to load in the csvs appropriately.
 
-# Environmental Data
+## Environmental Data
 
-## Pulling MOM6 Data
+### Pulling MOM6 Data
 
 The original workflow utilizes the Modular Ocean Model (MOM6) output from the Northeast Shelf. The `pull_mom6_hindcast` and `pull_mom6_forecast` functions provided in the package are designed to pull any MOM6 output from the Changing Ecosystem and Fisheries Initiative (CEFI) portal.
 
@@ -210,7 +221,7 @@ The function `pull_mom6_hindcast` is designed to pull data from the hindcast sim
                            chunk_size = 50) #how big to make data chunks for improved data pulls
 ```
 
-The function 'pull_mom6_forecast' pulls data from the specified forecast similations:
+The function `pull_mom6_forecast` pulls data from the specified forecast similations:
 
 ```{r}
 #| eval: false
@@ -231,9 +242,9 @@ For either function, the JSON file link can be found on the [CEFI portal](https:
 
 Data pulls are relatively quick but it is recommended to save the outputs to avoid repeated pulls, which can upset the OpenDAP servers.
 
-## Data Normalization
+### Data Normalization
 
-Unlike the data pulling functions, which are MOM6-specific, the data normalization functions will work on any gridded data product. Data are normalized with a z-score. The functions include the option to calculate and use a domain wide average and standard deviation or a spatially and temporally-explicit mean and standard deviation (one average/standard deviation for the timeseries or one across space for every timestep).
+Unlike the data pulling functions, which are MOM6-specific, the data normalization functions will work on any gridded data product. Data are normalized with a z-score. The functions include the option to calculate and use a domain wide average and standard deviation or a spatially and temporally-explicit mean and standard deviation (one average/standard deviation for the timeseries or one across space for every month).
 
 ```{r}
 #| eval: false
@@ -254,7 +265,7 @@ norm_data <- normalize_model_data(
   )
 ```
 
-## MOM6 Wrapper Function
+### MOM6 Wrapper Function
 
 The wrapper function `get_model_data_wrapper` allows you to quickly pull and normalize several different variables from the MOM6 hindcast or forecast. Each output (raw data, means/standard deviations, and normalized values) is saved to the `/SDM/Data/MOM6` directory.
 
@@ -264,6 +275,7 @@ Note that pulled data are normalized to their own mean and standard deviation, s
 #| eval: false
 
 #inputs: a data.frame of variable names to match json table, and desired abbreviations
+#the abbreviations provided in var.list$Short.Name will become the raster layer names, which then in turn get used for the data.frame column names
 var.list <- data.frame(
   Long.Name = c(
     'Bottom Temperature',
@@ -329,9 +341,9 @@ mom6_results <- furrr::future_map(
 future::plan(sequential)
 ```
 
-# Matching Fisheries and Environmental Data
+## Matching Fisheries and Environmental Data
 
-The function `match_fisheries_environment_data` combines both the fisheries and modeled environmental data. There is also the option to add additional environmental variables such as bathymetry from additional sources.
+The function `match_fisheries_environment_data` combines both the fisheries and modeled environmental data. There is also the option to add additional environmental variables such as bathymetry from additional sources. For all environmental data, the raster layer names become the corresponding column names in the produced data.frame. 
 
 ```{r}
 #| eval: false
@@ -351,7 +363,7 @@ dfC <- remove_corr(df,
                    var_names = all_var_names) #all_var_names is a character vector of all the variables to look for correlations within
 ```
 
-## Wrapper Function
+### Wrapper Function
 The function `prepare_dataframe_wrapper` serves as a wrapper for `match_fisheries_environment_data` and `remove_corr`. This function loads in the combined species presence-absence csv from `combine_fisheries_dfs_wrapper`/`merge_fisheries_dfs` and the normalized environmental data from `get_model_data_wrapper`. 
 
 ```{r}
@@ -384,9 +396,9 @@ combs <- future_map(
 plan(sequential)
 ```
 
-### Subsetting Data
+#### Subsetting Data
 
-#### By Feeding and Habitat Guilds
+##### By Feeding and Habitat Guilds
 
 This wrapper function has the option to merge all environmental rasters, or only ones specified by the species habitat and feeding guilds with the `all_env` TRUE/FALSE flag. If you want to match only a subset of rasters based on the species habitat and feeding behaviors, you will need to define these groups for each species in a data.frame, and build tables outlining which environmental variables correspond to each group. 
 
@@ -410,9 +422,60 @@ hab <- read.csv('habitat_guilds.csv')
 head(hab)
 ```
 
-It is **critical** that the column names in the key files and the different habitat/feeding guild names in the species key are identical so that matching occurs correctly. 
+It is **critical** that both the 
 
-#### Into Training and Test Data 
+1) column names in the key files and the different habitat/feeding guild names in the species key match AND
+2) the variable names in the columns match the column names of the dataset
+
+Both sets of names need to match exactly (no trailing spaces, etc) so that matching occurs correctly
+
+##### Into Training and Test Data 
 The wrapper function automatically subsets the final dataset into a training and test dataset, based on the time periods defined in `training_years` and `test_years`. The training dataset is used to build the models and the test dataset is used to evaluate the models. 
 
 Because the goal of this analysis is to predict future species distributions, we evaluated the models based on their abilities to predict near future species distributions in a leave-one-out type evaluation, leaving the last few years of data out of the analysis and testing the model on these last few years. 
+
+# Sensitivity Data Preparation 
+
+Sensitivity is scored by expert opinion. Scores are generated with a tally system to help quantify uncertainty. NOAA National Marine Fisheries Service has developed a portal - the Fish Stocks Climate Vulnerability Assessment Portal - for this purpose. 
+
+To prepare for the sensitivity scoring you will need to: 
+
+1) Identify a list of experts with expertise in your target species and assign species 
+2) Decide on your sensitivity attributes, making any updates as necessary for your target species
+3) Update or build species profiles describing the life history information relevant to each attribute for each species
+3) Assign species and attributes on the FSCVA portal 
+
+This package provides the code necessary to generate preliminary and final scores based on the FSCVA portal output. 
+
+# Preparing Stock Shapefiles
+
+If desired, species vulnerability can be assessed within stocks. To do this, shapefiles of the different stock regions must be prepared or acquired. 
+
+The function `make_stock_polygons` is provided to assist in building and saving polygons. To use this function, you will need:
+
+1) A spatVector object of polygons to subset from 
+2) a data.frame that outlines which polygons are associated with which stock units
+
+For the CVA2.0 on the Northeast Shelf, we used the [Greater Atlantic Region statistical areas](https://www.fisheries.noaa.gov/resource/map/greater-atlantic-region-statistical-areas) to define our stocks. 
+```{r}
+#| eval: false
+make_stock_polygons(
+  key = stock_key, #data.frame describing which polygons correspond to each stock
+  species_col = 'Name',
+  stock_col = 'ASSESSMENT_STOCK_AREA',
+  id_col = 'AREA',
+  polygons = stat_areas, #spatVector of polygons to subset
+  poly_id = 'Id',
+  plot = T,
+  bathymetry = bathy,
+  coastline = landNE
+)
+```
+
+This function will automatically save the stock polygons for each species as a combined spatVector object in the current working directory. If `plot = T`, then maps will be saved in a subdirectory called `maps`.
+
+# Additional Scoring Sheets
+
+Sensitivity and Life History Data Quality are scored on the FSCVA portal, but directional effect and model confidence scores require additional scoring sheets. These can be set up as spreadsheets with columns for scores and rows for each species. Since directional effect scores are tally-based, three columns will be necessary so that experts can indicate the number of tallies they want to place in each category. 
+
+The functions associated with each of these metrics assume that you have compiled these spreadsheets - one per scorer - into a single data.frame with all scores. 

@@ -126,7 +126,7 @@ While the sensitivity calculation was not spatially explicit, it is helpful to m
 
 ```{r}
 #| eval: false
-    srast <- make_sensitivity_raster(
+srast <- make_sensitivity_raster(
       species = species_name, #name should match one of the names in the sensitivity data.frame
       sensitivity = sensitivityDF,
       stocks = stocks,
@@ -156,7 +156,7 @@ If species sensitivity was quantified at the stock level, stock-level scores wil
   )
 ```
 
-#Additional Functions 
+# Additional Functions 
 
 ## Stock Name Management
 For the CVA2.0 on the Northeast Shelf, sensitivity (and exposure) were calculated on the stock level when available. Each stock for a species is listed as its own "species" in the FSCVA portal, so this can make it difficult to subset by species. The function `split_species_stocks` helps split species and stocks names into separate columns to assist in data management. 
@@ -175,7 +175,7 @@ The expert scoring process involves experts submitting an initial round of score
 
 ```{r}
 #| eval: false
-    make_sensitivity_barplots(
+make_sensitivity_barplots(
   data = sensitivityDF,
   species = unique(sensitivityDF$Stock.Name),
   plots_name = './Preliminary/Scorer_Barplots_2_0.pdf',

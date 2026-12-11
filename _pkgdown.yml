@@ -3,6 +3,26 @@ url: https://nefsc.github.io/READ-EDAB-CVA2.0/
 template:
   bootstrap: 5
 
+navbar:
+  components:
+    articles:
+      text: Articles
+      menu:
+        - text: Directory Setup
+          href: articles/directory_setup.html
+        - text: Data Preparation
+          href: articles/data_prep.html
+        - text: Building SDMS
+          href: articles/building_sdms.html
+        - text: Exposure
+          href: articles/exposure.html
+        - text: Sensitivity
+          href: articles/sensitivity.html
+        - text: Vulnerability
+          href: articles/vulnerability.html
+        - text: Additional Metrics
+          href: articles/additional_metrics.html
+
 reference:
 - title: "Calculations"
   desc: "Functions used to calculate scores and metrics"
@@ -61,3 +81,14 @@ reference:
   - split_species_stocks
   - force_wide
   - repair_names
+
+articles:
+  - title: Articles
+    contents:
+      - articles/directory_setup
+      - articles/data_prep
+      - articles/building_sdms
+      - articles/exposure
+      - articles/sensitivity
+      - articles/vulnerability
+      - articles/additional_metrics
