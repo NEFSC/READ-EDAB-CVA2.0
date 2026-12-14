@@ -474,6 +474,8 @@ make_stock_polygons(
 
 This function will automatically save the stock polygons for each species as a combined spatVector object in the current working directory. If `plot = T`, then maps will be saved in a subdirectory called `maps`.
 
+![Example Stock Map](stock_map_example.png)
+
 # Additional Scoring Sheets
 
 Sensitivity and Life History Data Quality are scored on the FSCVA portal, but directional effect and model confidence scores require additional scoring sheets. These can be set up as spreadsheets with columns for scores and rows for each species. Since directional effect scores are tally-based, three columns will be necessary so that experts can indicate the number of tallies they want to place in each category. 

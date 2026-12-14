@@ -213,11 +213,23 @@ Two functions are available to plot the exposure results: `plot_variable_map_tim
   )
 ```
 
+![Example Exposure Factor Map](variable_exposure_maps_example.png)
+![Example Exposure Factor Timeseries](variable_exposure_timeseries_example.png)
+
+
 `plot_total_map_timeseries` can produce the following plots:
 
 1) A map of total exposure
+
+![Example Total Exposure Map](total_exposure_example.png)
+
 2) A timeseries of total exposure across the regions, and within areas of interest if available
-3) A multi-panel plot containing both the map and timeseries 
+
+![Example Total Exposure Timeseries](total_exposure_timeseries_only_example.png)
+
+3) A multi-panel plot containing both the map and timeseries
+
+![Example Total Exposure Map with Timeseries](total_exposure_map_timeseries_example.png)
 
 The plot type is designated by the data provided; if both raster and timeseries data are provided, the multi-panel plot is generated. If either the raster or timeseries are provided and the other option is `NULL`, the appropriate single panel plot is generated. 
 

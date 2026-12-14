@@ -209,7 +209,7 @@ The functions `plot_sdms`, `plot_variable_radars`, and `plot_effort` are availab
   )
 ```
 
-![Example SDM Results Figure](file directory w exposure.png)
+![Example SDM Results Figure](mean_SDM_monthly_example.png)
 
 To plot residuals, setting `type = 'residuals'` will change the color bar. The function can calculate residuals if observations and the model results are provided. 
 
@@ -230,7 +230,9 @@ plot_sdms(
   )
 ```
 
-![Example Residuals Figure](file directory w exposure.png)
+![Example Residuals Figure](mean_residuals_example.png)
+
+![Example Residuals Histogram](hist_residuals_example.png)
 
 ## Variable Importance
 
@@ -258,7 +260,7 @@ plot_variable_radars(
   )
 ```
 
-![Example Radar Plot](file directory w exposure.png)
+![Example Radar Plot](variable_importance_example.png)
 
 ## Effort Plots 
 
@@ -278,7 +280,7 @@ plot_effort(
   )
 ```
 
-![Example Effort Grid](file directory w exposure.png)
+![Example Effort Grid](effort_grid_example.png)
 
 ## Plotting Wrapper 
 
