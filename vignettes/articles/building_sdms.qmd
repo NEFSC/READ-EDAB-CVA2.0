@@ -41,15 +41,18 @@ The function `build_sdm` will build all four component models. Methods within th
 
 ```{r}
 #| eval: false
+
+dfT <- read.csv('training.csv') #load in your training dataset
+
 mod <- build_sdm(
-              se = dfT, #dfT is your training dataset
+              se = dfT, 
               pa_col = 'pa',
               xy_col = c("grid.lon", "grid.lat"),
               month_col = 'month',
               year_col = 'year',
-              model = model, #model is a character string defining the desired model type 
-              var_names = var_names, #desired variable names for the model; used to subset dfT if necessary
-              year_range = all_years 
+              model = 'sdmtmb', #can be 'gam', 'maxent', 'brt', or 'sdmtmb'
+              var_names = c('bottomT', 'bottomS', 'bottomO2', 'bathy'), #desired variable names for the model
+              year_range = c(1993, 2035) #note that for sdmmtmb that this range MUST include the maximum predicted year 
             )
 ```
 
@@ -70,8 +73,8 @@ imp <- calculate_sdm_variable_importance(
               xy_col = c("grid.lon", "grid.lat"),
               month_col = 'month',
               year_col = 'year',
-              model = model,
-              var_names = var_names
+              model = 'sdmtmb',
+              var_names = c('bottomT', 'bottomS', 'bottomO2', 'bathy')
             )
 ```
 
@@ -83,11 +86,31 @@ Similar to `build_sdm`, package-specific methods are deployed to calculate varia
 
 ```{r}
 #| eval: false
+
+#load in static variables
+statics <- terra::rast(here::here('Data/staticVariables_masked_norm_terra.tif')) 
+statics <- terra::wrap(statics) #because of the way terra holds onto raster objects, you MUST use wrap to help with parallelization if the call will take more than a few hours
+
+#load in environmental rasters
+var_names <- c('bottomT', 'bottomS', 'bottomO2', 'bathy')
+
+ env_rasters <- vector(mode = 'list', length = length(var_names))
+  for (x in seq_along(var_names)) {
+      raster_path <- here::here(paste0(
+        'SDMs/Data/MOM6/norm_',
+            var_names[x],
+            '_hindcast_r20250715_masked_global.tif'
+          ))
+          env_rasters[[x]] <- terra::rast(raster_path)
+        }
+  names(env_rasters) <- d_names
+
+
 preds <- make_sdm_predictions(
               mod = mod,
-              model = model,
+              model = 'sdmtmb',
               rasts = env_rasters,
-              static_variables = terra::unwrap(static_variables),
+              static_variables = terra::unwrap(statics),
               se = dfT,
               pa_col = 'pa',
               month_col = 'month',
@@ -102,8 +125,11 @@ Finally, the component models are assessed using Area under the Receiver Operato
 
 ```{r}
 #| eval: false
+
+dfTest <- read.csv('test.csv') #load in your test dataset
+
 ev <- calculate_sdm_auc(
-              model = model,
+              model = 'sdmtmb',
               data_type = 'external',
               data = dfTest,
               prediction_rasters = preds
@@ -116,13 +142,28 @@ All of the above steps for building, calculating variable importance, predicting
 
 ```{r}
 #| eval: false
+
+#load in species metadata to get species names
+spp.list <- read.csv(
+  here::here('SDMs/spp_list.csv')
+)
+spp.list$Name <- gsub(' ', '', spp.list$Common.Name) #make clean names to make folders if necessary/match to folder names
+
+#define var_names to build formulas/subset dataframes; should match column names in training data frames
+var_names <- c(
+    'bottomT',
+    'bottomO2',
+    'bottomS',
+    'bottomArg'
+  )
+
 future::plan(multisession, workers = 8)
 combs <- furrr::future_map(
-  1:length(sppnames),
+  1:nrow(spp.list),
   ~ component_sdms_wrapper(
-    spp = sppnames[.x],
-    model = 'brt', #we chose to run each model separately for memory and tracking purposes, but the future_map call could be altered to run all component models for all species
-    dyn_names = var.list$Short.Name,
+    spp = spp.list$Name[.x],
+    model = 'sdmtmb', #we chose to run each model separately for memory and tracking purposes, but the future_map call could be altered to run all component models for all species
+    dyn_names = var_names,
     release = 'r20250715',
     spatial_temporal = FALSE,
     mask_bathy = T,
@@ -155,7 +196,7 @@ combs <- furrr::future_map(
   ~ ensemble_sdms_wrapper(
     spp = spp.list$Name[.x],
     models = c('brt', 'gam', 'maxent', 'sdmtmb'),
-    dyn_names = var.list$Short.Name,
+    dyn_names = var_names,
     release = 'r20250715',
     spatial_temporal = FALSE,
     mask_bathy = T,
@@ -194,19 +235,46 @@ The functions `plot_sdms`, `plot_variable_radars`, and `plot_effort` are availab
 
 ## Model Results
 
-`plot_sdms` produces maps of model results or residuals on the provided timestep (i.e. if monthly averages are provided, maps will be of the monthly averages). If residuals are requested, a histogram of all residuals is also plotted. Both pngs and pdfs are generated in the designated directory. 
+`plot_sdms()` produces maps of model results or residuals on the provided timestep (i.e. if monthly averages are provided, maps will be of the monthly averages). If residuals are requested, a histogram of all residuals is also plotted. Both pngs and pdfs are generated in the designated directory. 
 
 ```{r}
 #| eval: false
+#load in stock shapefile
+stocks <- terra::vect(here::here(
+      'shpfiles/species_stock_areas/TargetSpecies.shp'))
+
+#load in sdm results 
+  #load maps
+  abund <- terra::rast(
+    here::here("SDMs/TargetSpecies/output_rasters/SDMTMB_hindcast_r20250715_masked_global.tif")
+  )
+
+  #avg ensemble HSM monthly
+  avgHSM <- terra::tapp(
+    abund,
+    index = rep(1:12, times = terra::nlyr(abund) / 12),
+    fun = 'mean'
+  ) #average by month
+  names(avgHSM) <- month.abb
+  
+  #get bathymetry for plotting
+statics <- terra::rast(here::here('SDMs/Data/staticVariables_cropped_terra_reproj.tif'))
+bathy <- statics$bathy #isolate bathymetry
+
+#get coastline for plotting
+land <- terra::vect(here::here('shpfiles/gshhg-shp-2.3.7/GSHHS_shp/i/GSHHS_i_L1.shp'))
+landNE <- terra::crop(land, bathy) #crop to bathy extent 
+
+  
  #plot monthly maps
   plot_sdms(
     sdm = avgHSM, #a monthly average of results
     stocks = stocks, #a spatVector of stock polygons to add if desired
-    coastline = coastline,
-    bathymetry = bathymetry,
+    coastline = landNE,
+    bathymetry = bathy,
     panel_names = month.abb, 
     type = 'model',
-    fig_name = 'mean_SDM_monthly_ensemble'
+    fig_name = 'mean_SDM_monthly_sdmtmb'
   )
 ```
 
@@ -216,6 +284,11 @@ To plot residuals, setting `type = 'residuals'` will change the color bar. The f
 
 ```{r}
 #| eval: false
+#load in observations data.frame
+  obs <- utils::read.csv(
+    here::here("SDMs/TargetSpecies/fisheries_environment_match.csv")
+  )
+
 plot_sdms(
     sdm = abund, #raw results here
     obs = obs, #observations either as a data frame or a raster
@@ -223,8 +296,8 @@ plot_sdms(
     time_col = 'month',
     panel_names = month.abb,
     stocks = stocks,
-    coastline = coastline,
-    bathymetry = bathymetry,
+    coastline = landNE,
+    bathymetry = bathy,
     type = 'residuals',
     fig_name = 'mean_residuals',
     hist_name = 'hist_residuals'
@@ -244,8 +317,23 @@ The outputs of variable importance vary slightly between models and the package-
 ```{r}
 #| eval: false
 #create variable importance
+
+ #read in variable importance outputs & create list
+  flist <- dir(
+    here::here('SDMs/TargetSpecies/model_output/importance'),
+    full.names = T,
+    pattern = 'rds'
+  )
+  imp_list <- vector(mode = 'list', length = length(flist))
+  for (x in 1:length(flist)) {
+    imp <- readRDS(flist[x])
+    imp_list[[x]] <- imp
+  }
+  
+  weights <- readRDS(here::here('SDMs/TargetSpecies/model_output/ensemble_weights.rds')) #weights
+
   var_imp <- normalize_variable_importance(
-    vars = dyn_vars, #names of variables to include
+    vars = var_names, #names of variables to include
     ens_weights = weights, #component model weights in the ensemble
     imp_list = imp_list #list of outputs from `calculate_sdm_variable_importance` for each model
   )
@@ -269,6 +357,12 @@ To illustrate the temporal distribution of effort and species catches, matrix pl
 
 ```{r}
 #| eval: false
+
+#load in raw presence/absence data
+  data <- utils::read.csv(
+    here::here("SDMs/TargetSpecies/fisheries_environment_match.csv")
+  )
+
 # plot effort 
 plot_effort(
     data = data, 
@@ -303,7 +397,7 @@ for (x in 1:length(spp.list)) {
     rm_corr = TRUE,
     training_years = c(1993, 2019),
     component_models = c('brt', 'gam', 'maxent', 'sdmtmb'),
-    var_names = c(var.list$Short.Name, 'bathy', 'rugosity', 'dist2coast'),
+    var_names = var_names,
     coastline = landNE,
     bathymetry = bathy
   )

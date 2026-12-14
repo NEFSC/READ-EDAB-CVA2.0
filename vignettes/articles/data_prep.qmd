@@ -87,7 +87,7 @@ If data come from fisheries dependent sources (`is_obs == TRUE`), then a thresho
 ```{r}
 #| eval: false
 #| echo: true
-pa.df <- build_fisheries_df(data = csv, #csv output from standardize_fisheries_data
+pa.df <- build_fisheries_df(data = neamap, #csv output from standardize_fisheries_data
                            is_obs = FALSE, #TRUE/FALSE flag
                            grid = "link_to_netcdf_grid.nc", 
                            origin = '1993-01-01', #origin of grid timeseries
@@ -100,18 +100,64 @@ If you have multiple data sources to combine, `merge_fisheries_df` will determin
 ```{r}
 #| eval: false
 #| echo: true
-pa.merged <- merge_fisheries_dfs(dir)
+pa.merged <- merge_fisheries_dfs(here::here("SDMs/TargetSpecies/input_csvs"))
 ```
 
-### Fisheries Data Wrapper Functions
+### Wrapper Functions
 
 There are two wrapper functions to build and combine the fisheries data frames.
 
+#### Build Data Frames
 `save_df_wrapper` provides a wrapper for `build_fisheries_df`:
 
 ```{r}
 #| eval: false
 #| echo: true
+
+#load source document to determine which sources should be used for which species
+source.key <- read.csv('sources.csv')
+source.names <- colnames(source.key)[-1] #isolate source names
+
+#flags which sources are observer based (ie fisheries dependent datasets)
+is.obs.key <- c(F, T, F, F, F, F, F, F, F, T, F, F, T, T, T, T, F, F, F) 
+
+#build arguments data.frame
+args <- NULL
+for (x in 1:nrow(spp.list)) {
+ #pull T/F flags from sources key
+  sFlag <- unlist(as.vector(source.key[
+    which(source.key$Common.Name == spp.list$Common.Name[x]),
+    -c(1)
+  ]))
+  
+  #use flags to subset source names to use for that species
+  sSources <- source.names[sFlag] 
+  
+  #use flags to subset is.observer flag 
+  sObs <- is.obs.key[sFlag] 
+  
+  #generate vector of alternate names for the species from data in species meta data file (spp.list) 
+  altNames <- paste(
+    spp.list$Common.Name[x],
+    spp.list$COM_NAME[x],
+    spp.list$Scientific.Name[x],
+    spp.list$Alternate.Name[x],
+    spp.list$SCI_NAME[x],
+    spp.list$SCI_NAME_ALT[x],
+    spp.list$SCI_NAME_ALT2[x],
+    sep = ','
+  )
+
+  #combine data for species
+  a <- data.frame(
+    spp = spp.list$Name[x],
+    is_obs = sObs,
+    source = sSources,
+    all_names = altNames
+  )
+  args <- rbind(args, a)
+}
+
 #to run the wrapper function for all species and possible sources:
 future::plan(multisession, workers = 8)
 checks <- furrr::future_map(
@@ -131,7 +177,7 @@ checks <- furrr::future_map(
 future::plan(sequential)
 ```
 
-`args` is a data.frame containing one row for each species and columns containing the necessary source names, species names, and observation flags. The code below illustrates how to build this data frame.
+`args` is a data.frame containing one row for each species and columns containing the necessary source names, species names, and observation flags. The code above illustrates how to build this data frame.
 
 The arguments data.frame relies on two preexisting files: 
 
@@ -139,46 +185,11 @@ The arguments data.frame relies on two preexisting files:
 
 2.  A sources matrix (`sources`) containing a TRUE/FALSE matrix where each row is a species and each column is a potential source. Column names should match the csv file containing the data from that source. If the value in the matrix is TRUE, then that source should be used for that species. This is used to exclude sources where the sample methods are not fit for the species. For example, this method can be used excluded longline data from benthic invertebrate analyses.
 
-Similar to sources, the below code also generates a TRUE/FALSE binary vector to flag which data sources are considered observer datasets and need to be filtered before they are matched to the desired grid. This vector (`is.obs.key`) needs to have the same length as the number of columns in `sources`.
+Similar to sources, the above code also generates a TRUE/FALSE binary vector to flag which data sources are considered observer datasets and need to be filtered before they are matched to the desired grid. This vector (`is.obs.key`) needs to have the same length as the number of columns in `sources`.
 
-```{r}
-#| eval: false
-#| echo: true
-#load TRUE/FALSE matrix to determine which data sources should be used for each species 
-source.key <- read.csv('sources.csv')
+`save_df_wrapper` saves the produced data frames in `here::here('SDMs/TargetSpecies/input_csvs)` as a csv file. The resulting file has the same name as the source file used to produce it. 
 
-#flags which sources are observer based (ie fisheries dependent datasets)
-is.obs.key <- c(F, T, F, F, F, F, F, F, F, T, F, F, T, T, T, T, F, F, F) 
-
-#build argument matrix to pass along to wrapper function through furrr
-args <- NULL
-for (x in 1:nrow(spp.list)) { #spp.list is a data.frame containing the species names (`Common.Name`) and other possible names that could be found across the source data frames
-  sFlag <- unlist(as.vector(source.key[
-    which(source.key$Common.Name == spp.list$Common.Name[x]),
-    -c(1)
-  ])) #pull T/F flags from sources key
-  sSources <- source.names[sFlag] #use flags to subset source names
-  sObs <- is.obs.key[sFlag] #use flags to subset obs.key
-  altNames <- paste(
-    spp.list$Common.Name[x],
-    spp.list$COM_NAME[x],
-    spp.list$Scientific.Name[x],
-    spp.list$Alternate.Name[x],
-    spp.list$SCI_NAME[x],
-    spp.list$SCI_NAME_ALT[x],
-    spp.list$SCI_NAME_ALT2[x],
-    sep = ','
-  )
-
-  a <- data.frame(
-    spp = spp.list$Name[x],
-    is_obs = sObs,
-    source = sSources,
-    all_names = altNames
-  )
-  args <- rbind(args, a)
-}
-```
+#### Combining Data Frames
 
 `combine_fisheries_dfs_wrapper` provides a wrapper for `merge_fisheries_dfs`:
 
@@ -199,7 +210,7 @@ combs <- furrr::future_map(
 future::plan(sequential)
 ```
 
-This wrapper function only needs the species name to load in the csvs appropriately.
+This wrapper function only needs the species name to load in the csvs appropriately. It looks for the csvs in  `here::here('SDMs/TargetSpecies/input_csvs)`. The resulting combined data.frame is saved as  `here::here('SDMs/TargetSpecies/input_csvs/combined_pa.csv)`. 
 
 ## Environmental Data
 
@@ -221,7 +232,7 @@ The function `pull_mom6_hindcast` is designed to pull data from the hindcast sim
                            chunk_size = 50) #how big to make data chunks for improved data pulls
 ```
 
-The function `pull_mom6_forecast` pulls data from the specified forecast similations:
+The function `pull_mom6_forecast` pulls data from the specified forecast simulations:
 
 ```{r}
 #| eval: false
@@ -249,16 +260,16 @@ Unlike the data pulling functions, which are MOM6-specific, the data normalizati
 ```{r}
 #| eval: false
 #calculate average
-avg_data <- avg_model_data(raw_data, 
+avg_data <- avg_model_data(rawH, 
                            spatial_temporal = FALSE) #spatial_temporal is a T/F flag stating whether or not to calculate averages across space and time 
 
 #calculate standard deviation
-sd_data <- sd_model_data(raw_data, 
+sd_data <- sd_model_data(rawH, 
                          spatial_temporal = FALSE)
 
 #normalize data with z-score 
 norm_data <- normalize_model_data(
-    raw = raw_data,
+    raw = rawH,
     avg = avg_data,
     sd = sd_data,
     spatial_temporal = FALSE
@@ -281,39 +292,13 @@ var.list <- data.frame(
     'Bottom Temperature',
     'Bottom Oxygen',
     'Sea Water Salinity at Sea Floor',
-    'Bottom Aragonite Solubility',
-    'Sea Surface Temperature',
-    'Sea Surface Salinity',
-    'Surface pH',
-    'Mixed layer depth (delta rho = 0.03)',
-    'Diazotroph new (NO3-based) prim. prod. integral in upper 100m',
-    'Small phyto. new (NO3-based) prim. prod. integral in upper 100m',
-    'Medium phyto. new (NO3-based) prim. prod. integral in upper 100m',
-    'Large phyto. new (NO3-based) prim. prod. integral in upper 100m',
-    'Small zooplankton nitrogen biomass in upper 100m',
-    'Medium zooplankton nitrogen biomass in upper 100m',
-    'Large zooplankton nitrogen biomass in upper 100m',
-    'Water column net primary production vertical integral',
-    'Downward Flux of Particulate Organic Carbon'
+    'Bottom Aragonite Solubility'
   ),
   Short.Name = c(
     'bottomT',
     'bottomO2',
     'bottomS',
-    'bottomArg',
-    'surfaceT',
-    'surfaceS',
-    'surfacepH',
-    'MLD',
-    'diazPP',
-    'smallPP',
-    'mediumPP',
-    'largePP',
-    'smallZoo',
-    'mediumZoo',
-    'largeZoo',
-    'intNPP',
-    'POC'
+    'bottomArg'
   )
 )
 
@@ -341,14 +326,38 @@ mom6_results <- furrr::future_map(
 future::plan(sequential)
 ```
 
+GEOTiff rasters are saved for each variable pulled with the following naming convention in the `here::here(SDMs/Data/MOM6)` folder: 
+
+- Raw Data: raw_MOM6_*short_name*_**source**_*release*_**init_flag**_*spatial_flag*.tif
+- Average/Standard Deviation Data: avg/sd_*short_name*_**source**_*release*_**mask_flag**_*init_flag*_**spatial_flag**.tif/.rds
+- Normalized Data: norm_*short_name*_**source**_*release*_**mask_flag**_*init_flag*_**spatial_flag**.tif
+
+The **mask** and **spatial** flags are set by whether the corresponding arguments (`mask_bathy` and `spatial_temporal`, respectively) are TRUE or FALSE. The **init** flag is only present if `init != NA`. 
+
+If `spatial_temporal` is FALSE, then the averages and standard deviations are single values and are saved as .rds objects.
+
 ## Matching Fisheries and Environmental Data
 
 The function `match_fisheries_environment_data` combines both the fisheries and modeled environmental data. There is also the option to add additional environmental variables such as bathymetry from additional sources. For all environmental data, the raster layer names become the corresponding column names in the produced data.frame. 
 
 ```{r}
 #| eval: false
+
+#build spatRaster containing all desired environmental rasters
+short_names <- var.list$Short.Name
+rasters <- vector(mode = 'list', length = length(short_names))
+for (x in seq_along(short_names)) {
+   raster_path <- here::here(paste0(
+      'SDMs/Data/MOM6/norm_',
+      short_names[x],
+      '_hindcast_r20250715_masked_global.tif'
+    ))
+
+  rasters[[x]] <- terra::rast(raster_path)
+}
+
 df <- match_fisheries_environment_data(
-  species_df = pa.df,
+  species_df = pa.merged,
   model_data = env_rasters, #a spatRaster containing one or multiple normalized environmental layers to match
   add_static = TRUE,
   static_variables = static_variables #a spatRaster of additional environmental data such as bathymetry data
@@ -368,6 +377,14 @@ The function `prepare_dataframe_wrapper` serves as a wrapper for `match_fisherie
 
 ```{r}
 #| eval: false
+
+statics <- terra::rast(here::here('Data/staticVariables_masked_norm_terra.tif')) 
+statics <- terra::wrap(statics) #because of the way terra holds onto raster objects, you MUST use wrap to help with parallelization if the call will take more than a few hours
+
+#feeding and habitat keys (see below for a description)
+feeding <- read.csv('feeding_guilds.csv')
+habitat <- read.csv('habitat_guilds.csv')
+
 options(future.globals.maxSize = Inf) #remove check for sharing large files so that normalized environmental data is shared across workers
 plan(multisession, workers = 4)
 combs <- future_map(
@@ -430,9 +447,12 @@ It is **critical** that both the
 Both sets of names need to match exactly (no trailing spaces, etc) so that matching occurs correctly
 
 ##### Into Training and Test Data 
-The wrapper function automatically subsets the final dataset into a training and test dataset, based on the time periods defined in `training_years` and `test_years`. The training dataset is used to build the models and the test dataset is used to evaluate the models. 
+The wrapper function automatically subsets the final dataset into a training and test dataset, based on the time periods defined in `training_years` and `test_years`. The training dataset is used to build the models and the test dataset is used to evaluate the models. Both datasets are saved as csv files in  `here::here('SDMs/TargetSpecies)`. 
 
-Because the goal of this analysis is to predict future species distributions, we evaluated the models based on their abilities to predict near future species distributions in a leave-one-out type evaluation, leaving the last few years of data out of the analysis and testing the model on these last few years. 
+The datasets have the following naming convention: 
+training/test_**year1**_*year2*_**corr_flag**_hindcast_*mask_flag*_**spatial_flag**.csv
+
+The **corr**, **mask**, **spatial** flags are set by whether the corresponding arguments (`rm_corr`, `mask_bathy` and `spatial_temporal`, respectively) are TRUE or FALSE. **year1** and **year2** represent the year range of the datasets defined by `training_years` and `test_years`.
 
 # Sensitivity Data Preparation 
 
@@ -472,7 +492,7 @@ make_stock_polygons(
 )
 ```
 
-This function will automatically save the stock polygons for each species as a combined spatVector object in the current working directory. If `plot = T`, then maps will be saved in a subdirectory called `maps`.
+This function will automatically save the stock polygons for each species as a combined spatVector object in the current working directory. If `plot = T`, then maps will be saved in a subdirectory called `maps`. Wrapper functions will look for stock shapefiles in `here::here('shpfiles/species_stock_areas)`. 
 
 ![Example Stock Map](stock_map_example.png)
 

@@ -11,7 +11,7 @@ knitr:
 library(spatialcva)
 ```
 
-Climate Vulnerability Assessmments (CVAs) are often performed on several species of interest at once. In these instances, allowing processes to occur in parallel can significantly decrease processing time, especially for model building and predicting steps. Therefore, wrapper functions to handle data loading, processing, and saving were developed as part of the (CVA2.0 Workflows)[https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows] repo. 
+Climate Vulnerability Assessmments (CVAs) are often performed on several species of interest at once. In these instances, allowing processes to occur in parallel can significantly decrease processing time, especially for model building and predicting steps. Therefore, wrapper functions to handle data loading, processing, and saving were developed as part of the [CVA2.0 Workflows](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows) repo. 
 
 # Project Directory
 The wrapper functions handle the loading and saving of data objects to assist in code parallelization. Therefore, the project directory must be set up with the following structure: 
@@ -28,10 +28,16 @@ The wrapper functions and workflows outlined in the workflows repo utilize the `
 here::i_am('path/to/script/in/project/script.R')
 ```
 
-Species-specific subfolders can be built using a vector of species names. In the below example, this vector is a column in a data.frame (`spp.list`) containing other species-related data.  
+Species-specific subfolders can be built using a vector of species names. In the below example, this vector is a column in a data.frame (`spp.list`) containing other species-related metadata.  
 ```{r}
 #| eval: false
 #| echo: true
+
+#load in species metadata to help with naming 
+spp.list <- read.csv(
+  here::here('SDMs/spp_list.csv')
+)
+spp.list$Name <- gsub(' ', '', spp.list$Common.Name) #make clean names to make folders if necessary/match to folder names
 
 #make directory for each species if it doesn't exist; if directory exists, it is not changed
 for (x in 1:nrow(spp.list)) {
