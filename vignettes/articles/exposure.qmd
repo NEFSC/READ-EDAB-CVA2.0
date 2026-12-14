@@ -59,6 +59,49 @@ The previous assessment assumed increases in all exposure factors led to decreas
 
 The `flip` argument is a TRUE/FALSE binary stating whether or not to multiply the exposure scores by negative one before ranking them. 
 
+The figures below illustrate the computation for bottom temperature:
+```{r}
+#| echo: false
+library(htmltools)
+
+plots <- c(
+  "Hindcast Climatology"        = "bottomT_climatology_hindcast.png",
+  "Forecast Climatology"        = "bottomT_climatology_forecast.png",
+  "Difference in Climatologies" = "bottomT_differences.png",
+  "Raw Exposure"                = "bottomT_exposure.png",
+  "Ranked Exposure"             = "bottomT_ranked_exposure.png"
+)
+
+ids <- paste0("tab-", seq_along(plots))
+
+nav_items <- Map(function(title, id, is_first) {
+  tags$li(
+    class = "nav-item", role = "presentation",
+    tags$button(
+      class = paste("nav-link", if (is_first) "active"),
+      id = paste0(id, "-btn"),
+      `data-bs-toggle` = "tab",
+      `data-bs-target` = paste0("#", id),
+      type = "button", role = "tab",
+      title
+    )
+  )
+}, names(plots), ids, seq_along(plots) == 1)
+
+tab_panes <- Map(function(img, title, id, is_first) {
+  tags$div(
+    class = paste("tab-pane fade", if (is_first) "show active"),
+    id = id, role = "tabpanel",
+    tags$img(src = img, class = "img-fluid mt-3", alt = title)
+  )
+}, plots, names(plots), ids, seq_along(plots) == 1)
+
+tagList(
+  tags$ul(class = "nav nav-tabs", role = "tablist", nav_items),
+  tags$div(class = "tab-content", tab_panes)
+)
+```
+
 # Species-Specific Factor Exposure 
 
 Once exposure has been ranked for each month, ranks are averaged spatially across months. The ensemble species distribution model is used as weights in this average to account for predicted habitat use. 
@@ -84,6 +127,8 @@ The `make_variable_exposure` function provides the functionality to calculate ex
 ```
 
 If `type = 'timeseries'`, you have the option to provide spatVectors representing areas of interest such as stock boundaries in the `stock_polys` argument. If a spatVector object is provided, averaging will across the entire domain and within the provided areas. If no object is provided, averaging will just occur over the entire provided domain.
+
+See the [Figures](exposure.qmd#Figures) section for examples of the results.
 
 ## Wrapper Function
 The function `variable_exposures_wrapper` is available in the Workflows repository. This function handles loading in stock polygons, if available, as well as the ranked exposure rasters and SDM results necessary for the averaging. 
@@ -147,6 +192,8 @@ This calculation assumes that all available factors will be important to the amo
 
 If `count_all = TRUE`, all provided factors are used to calculate total exposure. If `count_all = FALSE`, a named vector of variable importances must be provided via `variable_weights`. The vector names must match the names of the provided factor exposure rasters (if `type = 'map'`) or column names (if `type = 'timeseries'`) for subsetting to work properly. All factors with weights below the `weight_threshold` value will not be included in the total exposure calculation. 
 
+See the [Figures](exposure.qmd#Figures) section for examples of the results.
+
 ```{r}
 #| eval: false
 # total exposure spatially
@@ -198,6 +245,8 @@ Similar to `variable_exposures_wrapper`, this calculation is light-weight enough
 
 Two functions are available to plot the exposure results: `plot_variable_map_timeseries` and `plot_total_map_timeseries`. 
 
+## Species-Specific Factor Exposure
+
 `plot_variable_map_timeseries` provides options to plot either the factor-level exposures spatially or as a timeseries, depending on the provided data. Each climate factor gets a panel. If stock regions or other areas of interest are provided as polygons, they are mapped or deliniated in the timeseries by different point and line types.
 
 ```{r}
@@ -216,6 +265,8 @@ Two functions are available to plot the exposure results: `plot_variable_map_tim
 ![Example Exposure Factor Map](variable_exposure_maps_example.png)
 ![Example Exposure Factor Timeseries](variable_exposure_timeseries_example.png)
 
+
+## Total Exposure
 
 `plot_total_map_timeseries` can produce the following plots:
 

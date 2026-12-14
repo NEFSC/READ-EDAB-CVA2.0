@@ -190,8 +190,9 @@ Below are example run times for the final model runs for the Northeast CVA2.0 wi
 
 # Figures
 
-## Model Results
 The functions `plot_sdms`, `plot_variable_radars`, and `plot_effort` are available to plot the ensemble SDM results. 
+
+## Model Results
 
 `plot_sdms` produces maps of model results or residuals on the provided timestep (i.e. if monthly averages are provided, maps will be of the monthly averages). If residuals are requested, a histogram of all residuals is also plotted. Both pngs and pdfs are generated in the designated directory. 
 

@@ -156,7 +156,7 @@ If species sensitivity was quantified at the stock level, stock-level scores wil
   )
 ```
 
-![Example Exposure Factor Map](sensitivity_example.png)
+![Example Sensitivity Map](sensitivity_example.png)
 
 # Additional Functions 
 

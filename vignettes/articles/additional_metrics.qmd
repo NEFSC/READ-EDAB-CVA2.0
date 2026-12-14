@@ -121,7 +121,7 @@ for (x in 1:length(spp.list)) {
 
 ## Figures 
 
-Two plotting functions help illustrate teh distribution shifts across time and space. 
+Two plotting functions help illustrate the distribution shifts across time and space. 
 
 The first function is `plot_distribution_shifts`. This produces a two-panel plot of shifts in the weighted centroid and suitability contours in the first and last five years of the historical predictions, and the last five years of the forecasted predictions. Inset timeseries illustrate annual habitat area estimates. Each panel illustrates these shifts for the core habitat area (50% probability of occurrence) and the total habitat range (95% probability of occurrence). 
 
@@ -140,6 +140,8 @@ plot_distribution_shifts(
   )
 ```
 
+![Example output from `plot_distribution_shifts`](distribution_shifts_static_example.png)
+
 The second function is `plot_distribution_shifts_drivers`. This function produces a gif illustrating change in the species distribution model results, weighted centroid, and core and total habitat polygons on the provided timestep. Timeseries of the leading and trailing latitude and longitude edges are included to help illustrate how these metrics change over time.  
 
 ```{r}
@@ -154,3 +156,5 @@ The second function is `plot_distribution_shifts_drivers`. This function produce
     coastline = coastline
   )
 ```
+
+![Example output from `plot_distribution_shift_drivers`](distribution_shift_drivers_example.gif)
