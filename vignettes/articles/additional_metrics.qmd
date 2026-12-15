@@ -20,17 +20,22 @@ In addition to the vulnerability score, the Climate Vulnerability Assessment als
 
 Experts quantify directional effect using a tally system, similar to the sensitivity score. Experts are asked to indicate whether they believe based on the species life history if climate change will have a positive, negative, or neutral impact on the species. These methods are unchanged from the original analysis. 
 
-Similar to sensitivity, the overall directional effect score is calculated as a weighted average of the number of tallies in each of the three bins. Weights were -1, 0, and 1 for negative, neutral, and positive scores, respectively. Certainty was calculated using bootstrapping methods, similar to the sensitivity analysis. These calculations are performed by `calculate_directionality` and `calculate_directionality_certainty`. 
+Similar to sensitivity, the overall directional effect score is calculated as a weighted average of the number of tallies in each of the three bins. Weights were -1, 0, and 1 for negative, neutral, and positive scores, respectively. Certainty was calculated using bootstrapping methods, similar to the sensitivity analysis. These calculations are performed by `calculate_directionality()` and `calculate_directionality_certainty()`. 
 
 ```{r}
 #| eval: false
+
+direct <- read.csv(here::here("/AdditionalMetrics/Directionality/combined_directionality.csv")) #combined csv of all scores
+
+species_scores <- direct[direct$Species == "TargetSpecies",]
+
 directionaleffect <- calculate_directionality(
- species = scores, #scores for a single species 
+ species = species_scores, #scores for a single species 
      bootstrap = F
 )
 
 directional_boot <- calculate_directionality(
- species = scores, #scores for a single species 
+ species = species_scores, #scores for a single species 
      bootstrap = TRUE,
     samples = 1000
 )
@@ -45,9 +50,8 @@ As with the sensitivity functions, these can be used in a `lapply`/`mapply` work
 
 ```{r}
 #| eval: false
-data <-read.csv('directional_scores.csv') #combined directional effect scores
 #create list of data.frames for each species/stock
-species.data.list <- split(data, data$Stock.Name)
+species.data.list <- split(direct, direct$Species)
 species.direct <- lapply(species.data.list, calculate_directionality, bootstrap = F) #calculate directional effect w/o bootstrap
 direct.bootstrap <- lapply(species.data.list, calculate_directionality, bootstrap = T) #calculate directional effect with bootstrap to calculate certainty
 
@@ -65,41 +69,198 @@ In the previous analysis, potential for distribution shift was ranked using a su
 2. Habitat Area - The area occupied by the species 
 3. Leading and Trailing Edges - The 5th and 95th percentiles of latitude and longitude
 
-All three metrics are calculated by the `calculate_distribution_shift` function. The function also calculates stepwise and cumulative changes in metrics throughout the timeseries: 
+All three metrics are calculated by the `calculate_distribution_shift()` function. The function also calculates stepwise and cumulative changes in metrics throughout the timeseries: 
 ```{r}
 #| eval: false
+
+hindcast <- terra::rast(
+      here::here('SDMs/TargetSpecies/output_rasters/ENSEMBLE_hindcast_r20250715_masked_global.tif')
+)
+
   annual_metrics <- calculate_distribution_shift(
-    annual_timeseries, #spatRaster of model result timeseries to calculate metrics on
-    poly_dir = 'AdditionalMetrics/DistributionChange'
+    hindcast, #spatRaster of model result timeseries to calculate metrics on
+    poly_dir = 'AdditionalMetrics/DistributionChange',
+    trailing_p = 0.05,
+    leading_p = 0.95,
+    core_p = 0.5,
+    range_p = 0.95
   )
 ```
 The function returns a list containing a matrix containing the calculated metrics for each timestamp, and if `poly_dir` is provided, the area polygons. The area polygons are also saved in the specified directory. 
 
 ## Helpers 
-The function utilizes two helper functions to assist in the calculations: `get_edges` and `get_kde`. 
+The function utilizes two helper functions to assist in the calculations: `get_edges()` and `get_kde()`. 
 
-`get_edges` calculates the leading and trailing edges from a single raster, using a cumulative density function weighted by the model results: 
+`get_edges()` calculates the leading and trailing edges from a single raster, using a cumulative density function weighted by the model results. The probabilities are set by `trailing_p` and `leading_p`.  
+
+`get_kde()` calculates the suitability contours for the given probability. The helper is called twice, once for `core_p` and once for `range_p`. 
+
+## Figures 
+
+Two plotting functions help illustrate the distribution shifts across time and space. 
+
+The first function is `plot_distribution_shifts()`. This produces a two-panel plot of shifts in the weighted centroid and suitability contours in the provided timeseries. Inset timeseries illustrate annual habitat area estimates. Each panel illustrates these shifts for the core habitat area (50% probability of occurrence) and the total habitat range (95% probability of occurrence). 
+
 ```{r}
 #| eval: false
-  y_quantiles <- get_edges(y_val, w_val, probs = c(trailing_p, leading_p))
+
+#load in forecast data
+forecast <- terra::rast(
+      here::here('SDMs/TargetSpecies/output_rasters/ENSEMBLE_forecast_r20250925_i202501.tif')
+)
+#resample forecast because the extents aren't exactly identical for the MOM6 hindcast and forecast
+forecast <- terra::resample(forecast, hindcast[[1]], method = "bilinear")
+
+#create annual averages
+hind_annual <- terra::tapp(
+    hindcast,
+    rep(1:12, times = terra::nlyr(hindcast) / 12),
+    fun = 'mean'
+  ) 
+
+fore_annual <- terra::tapp(
+    forecastt,
+    rep(1:12, times = terra::nlyr(forecast) / 12),
+    fun = 'mean'
+  ) 
+
+#calculate annual shifts for timeseries
+  hind_annual_dyn <- calculate_distribution_shift(
+    hind_annual,
+    poly_dir = 
+      here::here('AdditionalMetrics/DistributionChange/TargetSpecies/annual_avgs/hindcast')
+  )
+  fore_annual_dyn <- calculate_distribution_shift(
+    fore_annual,
+    poly_dir = here::here('AdditionalMetrics/DistributionChange/TargetSpecies/annual_avgs/forecast')
+  )
+  
+  #isolate metrics
+  hind_annual_dyn <- hind_annual_dyn$metrics
+  fore_annual_dyn <- fore_annual_dyn$metrics
+  
+  ##calculate dynamics on first and last 5 years of hindcast
+  #subset
+  hind_first5 <- terra::app(hindcast[[1:60]], fun = 'mean', na.rm = T)
+  hind_last5 <- terra::app(hindcast[[313:372]], fun = 'mean', na.rm = T)
+
+  #only do last 5 years for forecast
+  fore_last5 <- terra::app(forecast[[61:120]], fun = 'mean', na.rm = T)
+  
+  #resample to get to the same extent as the hindcast
+  fore_last5 <- terra::resample(fore_last5, hind_last5, method = "bilinear")
+
+  #calculate shifts between averages
+  fives <- c(hind_first5, hind_last5, fore_last5)
+  fives_dyn <- calculate_distribution_shift(
+    fives,
+    poly_dir = 
+      here::here('AdditionalMetrics/DistributionChange/TargetSpecies/five_year_avgs')
+  )
+  
+  #clean up metrics 
+  mets <- fives_dyn$metrics
+  mets <- mets[, -1]
+  mets$timestep <- c('1993-1997', '2019-2023', '2031-2035')
+
+#get bathymetry for plotting
+statics <- terra::rast(here::here(
+  'SDMs/Data/staticVariables_cropped_terra_reproj.tif'
+))
+bathy <- statics$bathy
+
+#get coastline for plotting
+land <- terra::vect(here::here(
+  'shpfiles/gshhg-shp-2.3.7/GSHHS_shp/i/GSHHS_i_L1.shp'
+))
+landNE <- terra::crop(land, bathy)
+
+#define color palettes for core and range polygons - they are the same here but can be different if desired
+pals <- data.frame(
+    core = c('cyan3', 'maroon2', 'gold'),
+    range = c('cyan3', 'maroon2', 'gold')
+)
+  
+plot_distribution_shifts(
+    plot_name = 'distribution_shifts_static',
+    avg_core_polys = fives_dyn$core_polygons,
+    avg_range_polys = fives_dyn$all_polygons,
+    poly_pals = pals,
+    avg_metrics = mets,
+    hindcast_timeseries = hind_annual_dyn,
+    forecast_timeseries = fore_annual_dyn,
+    bathymetry = bathy,
+    coastline = landNE
+  )
 ```
 
-`get_kde` calculates the suitability contours for the given probability: 
+![Example output from `plot_distribution_shifts`](distribution_shifts_static_example.png)
+
+The second function is `plot_distribution_shifts_drivers()`. This function produces a gif illustrating change in the species distribution model results, weighted centroid, and core and total habitat polygons on the provided timestep. Timeseries of the leading and trailing latitude and longitude edges are included to help illustrate how these metrics change over time.  
+
 ```{r}
 #| eval: false
-  kde_core <- get_kde(r_single, level = core_p)
+
+  #hindcast monthly data
+  hindcast_monthly <- calculate_distribution_shift(
+    hindcast, #spatRaster of model result timeseries to calculate metrics on
+    poly_dir = 'AdditionalMetrics/DistributionChange',
+    trailing_p = 0.05,
+    leading_p = 0.95,
+    core_p = 0.5,
+    range_p = 0.95
+  )
+  
+    #hindcast monthly data
+  forecast_monthly <- calculate_distribution_shift(
+    forecast, #spatRaster of model result timeseries to calculate metrics on
+    poly_dir = 'AdditionalMetrics/DistributionChange',
+    trailing_p = 0.05,
+    leading_p = 0.95,
+    core_p = 0.5,
+    range_p = 0.95
+  )
+
+
+  #merge data for gif
+  monthly_dyn <- rbind(hindcast_monthly$metrics, forecast_monthly$metrics)
+  monthly_dyn$timestamp <- as.Date(
+    paste0("15.", monthly_dyn$layer),
+    format = "%d.%m.%Y"
+  )
+  monthly_core <- rbind(hindcast_monthly$core_polygons, forecast_monthly$core_polygons)
+  monthly_range <- rbind(hindcast_monthly$all_polygons, forecast_monthly$all_polygons)
+
+ plot_distribution_shift_drivers(
+    plot_name = 'distribution_shift_drivers',
+    sdm = c(hindcast, forecast),
+    core_polys = monthly_core,
+    range_polys = monthly_range,
+    metrics = monthly_dyn,
+    bathymetry = bathy,
+    coastline = landNE
+  )
 ```
+
+![Example output from `plot_distribution_shift_drivers`](distribution_shift_drivers_example.gif)
 
 ## Wrapper Function
-The wrapper function `distribution_shift_wrapper` handles the data pulls and calculates the distribution shift metrics on multiple timescales - the native monthly timescale; annual timescales; and for the first and last five years of the historical predictions and the last five years of the forecast predictions. These data are saved, and used to generate the relative figures (see below). 
+The wrapper function [`distribution_shift_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) handles the data pulls and calculates the distribution shift metrics on multiple timescales - the native monthly timescale; annual timescales; and for the first and last five years of the historical predictions and the last five years of the forecast predictions. These data are saved, and used to generate the figures with `plot_distribution_shifts()` and `plot_distribution_shift_drivers()`. 
 
 The wrapper function only returns the final summary statistics matrix for the first and last five years of the historical predictions and the last five years of the forecast predictions.
 
 ```{r}
 #| eval: false
-for (x in 1:length(spp.list)) {
+
+#load in species metadata to loop through names
+spp.list <- read.csv(
+  here::here('SDMs/spp_list.csv')
+)
+spp.list$Name <- gsub(' ', '', spp.list$Common.Name) #make clean names to make folders if necessary/match to folder names
+
+for (x in 1:nrow(spp.list)) {
   distMat <- distribution_shifts_wrapper(
-    spp = spp.list[x],
+    spp = spp.list$Name[x],
     model = 'ensemble',
     hindcast_release = 'r20250715',
     forecast_release = 'r20250925',
@@ -118,43 +279,3 @@ for (x in 1:length(spp.list)) {
   print(x)
 }
 ```
-
-## Figures 
-
-Two plotting functions help illustrate the distribution shifts across time and space. 
-
-The first function is `plot_distribution_shifts`. This produces a two-panel plot of shifts in the weighted centroid and suitability contours in the first and last five years of the historical predictions, and the last five years of the forecasted predictions. Inset timeseries illustrate annual habitat area estimates. Each panel illustrates these shifts for the core habitat area (50% probability of occurrence) and the total habitat range (95% probability of occurrence). 
-
-```{r}
-#| eval: false
-plot_distribution_shifts(
-    plot_name = 'distribution_shifts_static',
-    avg_core_polys = fives_dyn$core_polygons,
-    avg_range_polys = fives_dyn$all_polygons,
-    poly_pals = pals,
-    avg_metrics = mets,
-    hindcast_timeseries = hind_annual_dyn,
-    forecast_timeseries = fore_annual_dyn,
-    bathymetry = bathymetry,
-    coastline = coastline
-  )
-```
-
-![Example output from `plot_distribution_shifts`](distribution_shifts_static_example.png)
-
-The second function is `plot_distribution_shifts_drivers`. This function produces a gif illustrating change in the species distribution model results, weighted centroid, and core and total habitat polygons on the provided timestep. Timeseries of the leading and trailing latitude and longitude edges are included to help illustrate how these metrics change over time.  
-
-```{r}
-#| eval: false
- plot_distribution_shift_drivers(
-    plot_name = 'distribution_shift_drivers',
-    sdm = c(hindcast, forecast),
-    core_polys = monthly_core,
-    range_polys = monthly_range,
-    metrics = monthly_dyn,
-    bathymetry = bathymetry,
-    coastline = coastline
-  )
-```
-
-![Example output from `plot_distribution_shift_drivers`](distribution_shift_drivers_example.gif)

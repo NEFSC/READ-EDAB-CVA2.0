@@ -28,7 +28,7 @@ Attribute scores were calculated using a weighted average following Equation 1 i
 | Very High | 4 |
 : Bin Weights
 
-The function `calculate_attribute_score` performs the weighted average for each attribute for each species: 
+The function `calculate_attribute_score()` performs the weighted average for each attribute for each species: 
 
 ```{r}
 #| eval: false
@@ -48,7 +48,7 @@ att_scores[x] <- calculate_attribute_score(
 }
 ```
 
-`calculate_attribute_score` contains the option to calculate the weighted average on provided scores or perform a bootstrap analysis with the `bootstrap` flag. When `bootstrap = FALSE`, the weighted average is calculated on the provided scores and a value is returned (see above example). When `bootstrap = TRUE`, the provided scores are randomly resampled with replacement and a new score is calculated. The number of scores calculated is set by `samples`. All scores are returned in a vector.
+`calculate_attribute_score()` contains the option to calculate the weighted average on provided scores or perform a bootstrap analysis with the `bootstrap` flag. When `bootstrap = FALSE`, the weighted average is calculated on the provided scores and a value is returned (see above example). When `bootstrap = TRUE`, the provided scores are randomly resampled with replacement and a new score is calculated. The number of scores calculated is set by `samples`. All scores are returned in a vector.
 
 # Total Sensitivity
 Following the original CVA methods, total sensitivity is calculated with a logic rule. This is the same logic rule used to calculate total exposure from individual variable exposure scores: 
@@ -61,7 +61,7 @@ Following the original CVA methods, total sensitivity is calculated with a logic
 | Very High | 4 | 3 or more attributes >= 3.5 |
 : Logic Rule used to Calculate Total Species Sensitivity
 
-The total sensitivity score is calculated using the `apply_sensitivity_logic_rule` function: 
+The total sensitivity score is calculated using the `apply_sensitivity_logic_rule()` function: 
 
 ```{r}
 #| eval: false
@@ -71,7 +71,7 @@ total_sens <- apply_sensitivity_logic_rule(att_scores, #a vector of observed att
 
 The function is written to calculate the total sensitivity scores on a vector if `calculate_attribute_score(bootstrap = F)` was used or a data.frame if `calculate_attribute_score(bootstrap = T)`
 
-These functions are combined in the `calculate_sensitivity` function: 
+These functions are combined in the `calculate_sensitivity()` function: 
 
 ```{r}
 #| eval: false
@@ -84,7 +84,7 @@ sensitivity <- calculate_sensitivity(
 # Uncertainty Metrics
 ## Life History Data Quality 
 
-Similar to the original analysis, sensitivity experts also provided data quality scores between 0 and 3 which quantified the quality of the life history data available for the species for a given attribute. The mean life history data quality score for each attribute is calculated by `calculate_data_quality`: 
+Similar to the original analysis, sensitivity experts also provided data quality scores between 0 and 3 which quantified the quality of the life history data available for the species for a given attribute. The mean life history data quality score for each attribute is calculated by `calculate_data_quality()`: 
 
 ```{r}
 #| eval: false
@@ -94,7 +94,7 @@ dq <- calculate_data_quality(sens_species,
 
 ## Sensitivity Certainty 
 
-Certainty was calculated as the percent of bootstrapped total sensitivity scores that match the expert-derived total scores. The certainty associated with the total sensitivity score is calculated with the `calculate_sensitivity_certainty` function:
+Certainty was calculated as the percent of bootstrapped total sensitivity scores that match the expert-derived total scores. The certainty associated with the total sensitivity score is calculated with the `calculate_sensitivity_certainty()` function:
 
 ```{r}
 #| eval: false
@@ -141,7 +141,7 @@ The resulting sensitivity and data quality data.frames show the scores for each 
 
 # Mapping Sensitivity
 
-While the sensitivity calculation was not spatially explicit, it is helpful to map the sensitivity results to simplify the  vulnerability calculation and for reporting purposes. The function `make_sensitivity_raster` maps the sensitivity value(s) for a species using a template raster. Using the final exposure raster as a template is recommended so that the two rasters have the same spatial extent to make the plots easy to compare. 
+While the sensitivity calculation was not spatially explicit, it is helpful to map the sensitivity results to simplify the  vulnerability calculation and for reporting purposes. The function `make_sensitivity_raster()` maps the sensitivity value(s) for a species using a template raster. Using the final exposure raster as a template is recommended so that the two rasters have the same spatial extent to make the plots easy to compare. 
 
 ```{r}
 #| eval: false
@@ -195,7 +195,7 @@ srast <- make_sensitivity_raster(
     )
 ```
 
-If species sensitivity was quantified at the stock level, stock-level scores will be mapped to polygons if provided as `stocks`. The resulting raster can be plotted with `plot_total_map_timeseries`: 
+If species sensitivity was quantified at the stock level, stock-level scores will be mapped to polygons if provided as `stocks`. The resulting raster can be plotted with `plot_total_map_timeseries()`: 
 
 ```{r}
 #| eval: false
@@ -224,7 +224,7 @@ landNE <- terra::crop(land, bathy)
 # Additional Functions 
 
 ## Stock Name Management
-For the CVA2.0 on the Northeast Shelf, sensitivity (and exposure) were calculated on the stock level when available. Each stock for a species is listed as its own "species" in the FSCVA portal, so this can make it difficult to subset by species. The function `split_species_stocks` helps split species and stocks names into separate columns to assist in data management. 
+For the CVA2.0 on the Northeast Shelf, sensitivity (and exposure) were calculated on the stock level when available. Each stock for a species is listed as its own "species" in the FSCVA portal, so this can make it difficult to subset by species. The function `split_species_stocks()` helps split species and stocks names into separate columns to assist in data management. 
 
 ```{r}
 #| eval: false
@@ -233,7 +233,7 @@ For the CVA2.0 on the Northeast Shelf, sensitivity (and exposure) were calculate
 
 ## Summary Barplots
 
-The expert scoring process involves experts submitting an initial round of scores, meeting to discuss scores, and then revising scores if necessary. `make_sensitivity_barplots` creates summary figures that can aid in these discussions. This function is based on code from the original CVA analysis for the Northeast. The function produces: 
+The expert scoring process involves experts submitting an initial round of scores, meeting to discuss scores, and then revising scores if necessary. `make_sensitivity_barplots()` creates summary figures that can aid in these discussions. This function is based on code from the original CVA analysis for the Northeast. The function produces: 
 
 1. a multi-page PDF with histograms of tallies for all attributes for all species 
 2. one PDF for each scorer with histograms of tallies for attributes for assigned species

@@ -21,7 +21,7 @@ In this iteration of the analysis, this overlap is quantified. Raw exposure for 
 
 Exposure for each environmental variable or climate factor was calculated as a z-score: the difference in mean conditions between the future and present time period divided by the standard deviation of the present. In the CVA2.0, exposure for each factor was calculated monthly. 
 
-`calculate_raw_exposure` calculates the exposure scores using `avg_model_data`, `sd_model_data`, and `normalize_model_data`: 
+`calculate_raw_exposure()` calculates the exposure scores using `avg_model_data()`, `sd_model_data()`, and `normalize_model_data()`: 
 ```{r}
 #| eval: false
 
@@ -123,7 +123,7 @@ Downstream wrapper functions were designed to work with ranked exposure values s
 
 Once exposure has been ranked for each month, ranks are averaged spatially across months. The ensemble species distribution model is used as weights in this average to account for predicted habitat use. 
 
-The `make_variable_exposure` function provides the functionality to calculate exposure for each provided climate factor across time or space with the `type` argument. 
+The `make_variable_exposure()` function provides the functionality to calculate exposure for each provided climate factor across time or space with the `type` argument. 
 
 ```{r}
 #| eval: false
@@ -188,7 +188,7 @@ If `type = 'timeseries'`, the output will be a matrix with 12 columns and at lea
 See the [Figures](exposure.qmd#Figures) section for examples of the results.
 
 ## Wrapper Function
-The function `variable_exposures_wrapper` is available in the Workflows repository. This function handles loading in stock polygons, if available, as well as the ranked exposure rasters and SDM results necessary for the averaging. 
+The function [`variable_exposures_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) is available in the Workflows repository. This function handles loading in stock polygons, if available, as well as the ranked exposure rasters and SDM results necessary for the averaging. 
 
 By default, the wrapper function only calculates species-specific exposure for climate factors used to build the models by matching raster names to column names in the training dataset. 
 
@@ -225,7 +225,7 @@ The wrapper saves the maps as GEOTIFFs and the timeseries matrices as .rds files
 
 # Total Exposure 
 
-Following the original analysis, factor level exposure values for each species are combined with a logic rule. The logic rule can be applied spatially (within grid cells) or temporally (within a single month). Like `make_variable_exposure`, this is controlled with the `type` argument.
+Following the original analysis, factor level exposure values for each species are combined with a logic rule. The logic rule can be applied spatially (within grid cells) or temporally (within a single month) with `make_total_exposure()`. Like `make_variable_exposure()`, this is controlled with the `type` argument.
 
 | Overall Exposure Score | Numeric Score | Logic Rule |
 |----|----|----|
@@ -267,9 +267,9 @@ timeTot <- make_total_exposure(
   )
 ```
 
-This calculation assumes that all available factors will be important to the amount of change a species is exposed to. Because we can estimate variable importance to each of the species' distributions, we can apply the logic rule to only a subset of climate factors based on their importance to the species' distribution, assuming these relationships will not change under future climate conditions. Therefore, `make_total_exposure` provides the option to calculate total exposure with a subset of variables with the `count_all` argument. 
+This calculation assumes that all available factors will be important to the amount of change a species is exposed to. Because we can estimate variable importance to each of the species' distributions, we can apply the logic rule to only a subset of climate factors based on their importance to the species' distribution, assuming these relationships will not change under future climate conditions. Therefore, `make_total_exposure()` provides the option to calculate total exposure with a subset of variables with the `count_all` argument. 
 
-If `count_all = TRUE`, all provided factors are used to calculate total exposure. If `count_all = FALSE`, a named vector of variable importances must be provided via `variable_weights`. The vector names must match the names of the provided factor exposure rasters (if `type = 'map'`) or column names (if `type = 'timeseries'`) for subsetting to work properly. All factors with weights below the `weight_threshold` value will not be included in the total exposure calculation. If you have already run `normalize_variable_importance` with all variables, it is recommended that you run it again including with just the climate factors to calculate "dynamic variable importance". This will help understand how the dynamic environmental variables are important, without other variables such as time or geographic variables dominating. 
+If `count_all = TRUE`, all provided factors are used to calculate total exposure. If `count_all = FALSE`, a named vector of variable importances must be provided via `variable_weights`. The vector names must match the names of the provided factor exposure rasters (if `type = 'map'`) or column names (if `type = 'timeseries'`) for subsetting to work properly. All factors with weights below the `weight_threshold` value will not be included in the total exposure calculation. If you have already run `normalize_variable_importance()` with all variables, it is recommended that you run it again including with just the climate factors to calculate "dynamic variable importance". This will help understand how the dynamic environmental variables are important, without other variables such as time or geographic variables dominating. 
 
 Due to exposure being calculated with fewer factors, these results are always lower than the total exposures calculated with all available factors. 
 
@@ -335,7 +335,7 @@ See the [Figures](exposure.qmd#Figures) section for examples of the results.
 
 ## Wrapper Function
 
-The wrapper `total_exposures_wrapper` provides all the functionality to load in the necessary datasets to calculate total exposure across time and space. The wrapper also handles calculating total exposures from all factors and just important ones. 
+The wrapper [`total_exposures_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) provides all the functionality to load in the necessary datasets to calculate total exposure across time and space. The wrapper also handles calculating total exposures from all factors and just important ones. 
 
 The wrapper performs two additional actions: 
 
@@ -357,15 +357,15 @@ for (x in 1:nrow(spp.list)) {
 }
 ```
 
-Similar to `variable_exposures_wrapper`, this calculation is light-weight enough to run through a for loop, but can be run in parallel if desired. 
+Similar to [`variable_exposures_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions), this calculation is light-weight enough to run through a for loop, but can be run in parallel if desired. 
 
 # Figures
 
-Two functions are available to plot the exposure results: `plot_variable_map_timeseries` and `plot_total_map_timeseries`. 
+Two functions are available to plot the exposure results: `plot_variable_map_timeseries()` and `plot_total_map_timeseries()`. 
 
 ## Species-Specific Factor Exposure
 
-`plot_variable_map_timeseries` provides options to plot either the factor-level exposures spatially or as a timeseries, depending on the provided data. Each climate factor gets a panel. If stock regions or other areas of interest are provided as polygons, they are mapped or deliniated in the timeseries by different point and line types.
+`plot_variable_map_timeseries()` provides options to plot either the factor-level exposures spatially or as a timeseries, depending on the provided data. Each climate factor gets a panel. If stock regions or other areas of interest are provided as polygons, they are mapped or deliniated in the timeseries by different point and line types.
 
 ```{r}
 #| eval: false
@@ -436,7 +436,7 @@ var_key <- c(
 
 ## Total Exposure
 
-`plot_total_map_timeseries` can produce the following plots:
+`plot_total_map_timeseries()` can produce the following plots:
 
 1) A map of total exposure
 
@@ -468,7 +468,7 @@ The plot type is designated by the data provided; if both raster and timeseries 
 
 ## Wrapper function 
 
-The wrapper function `plot_exposure_wrapper` handles plotting all exposure related outputs. It plots both the maps and timeseries of climate factor exposures, as well as standalone and multi-panel total exposure plots for exposure calculated from all possible factors, and from important factors. 
+The wrapper function [`plot_exposure_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) handles plotting all exposure related outputs. It plots both the maps and timeseries of climate factor exposures, as well as standalone and multi-panel total exposure plots for exposure calculated from all possible factors, and from important factors. 
 
 ```{r}
 #| eval: false

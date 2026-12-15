@@ -32,7 +32,7 @@ For each of the four component models, we must:
 
 ## Building the Model
 
-The function `build_sdm` will build all four component models. Methods within the function change based on the model type provided.
+The function `build_sdm()` will build all four component models. Methods within the function change based on the model type provided.
 
 - `gam` and `maxent` models use the EFHSDM package 
 - `brt` uses the `gbm`/`gmb3` packages following Braun et al 2023
@@ -62,7 +62,7 @@ The model is simplified using package-specific methods for `gam`, `maxent`, and 
 
 ## Calculating Variable Importance
 
-`calculate_variable_importance` deploys model-specific methods to estimate the importance of the variables in the final model. 
+`calculate_variable_importance()` deploys model-specific methods to estimate the importance of the variables in the final model. 
 
 ```{r}
 #| eval: false
@@ -78,11 +78,11 @@ imp <- calculate_sdm_variable_importance(
             )
 ```
 
-Similar to `build_sdm`, package-specific methods are deployed to calculate variable importance for all models except `sdmtmb`. Models were re-fit with fixed effects only, the target variable values were randomly shuffled, and the change in r-squared in comparison to the baseline was used to quantify variable importance. 
+Similar to `build_sdm()`, package-specific methods are deployed to calculate variable importance for all models except `sdmtmb`. Models were re-fit with fixed effects only, the target variable values were randomly shuffled, and the change in r-squared in comparison to the baseline was used to quantify variable importance. 
 
 ## Predicting the Model
 
-`make_sdm_predictions` deploys model-specific methods to predict the model to the provided time series of environmental data. 
+`make_sdm_predictions()` deploys model-specific methods to predict the model to the provided time series of environmental data. 
 
 ```{r}
 #| eval: false
@@ -121,7 +121,7 @@ preds <- make_sdm_predictions(
 
 ## Assessing the Model 
 
-Finally, the component models are assessed using Area under the Receiver Operator Curve (AUC). The `calculate_sdm_auc` function has the option to calculate this metric based on cross-validation (`data_type = 'cv'`) results or an external dataset not used to train the model (`data_type = 'external'`). For the CVA2.0, we use the latter method. 
+Finally, the component models are assessed using Area under the Receiver Operator Curve (AUC). The `calculate_sdm_auc()` function has the option to calculate this metric based on cross-validation (`data_type = 'cv'`) results or an external dataset not used to train the model (`data_type = 'external'`). For the CVA2.0, we use the latter method. 
 
 ```{r}
 #| eval: false
@@ -138,7 +138,7 @@ ev <- calculate_sdm_auc(
 
 ## Wrapper Function
 
-All of the above steps for building, calculating variable importance, predicting, and evaluating the component models are combined in the `component_sdms_wrapper` function: 
+All of the above steps for building, calculating variable importance, predicting, and evaluating the component models are combined in the [`component_sdms_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) function: 
 
 ```{r}
 #| eval: false
@@ -180,13 +180,13 @@ combs <- furrr::future_map(
 future::plan(sequential)
 ```
 
-`component_sdm_wrapper` contains skip functionality to avoid repeating steps and logging functionality to track progress. All outputs from individual functions are saved in the `model_outputs` directory for each species. Objects are saved as .rds objects in the corresponding subfolder as the model name (i.e. the sdmTMB model object is saved as `model_outputs/models/SDMTMB.rds`)
+[`component_sdm_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) contains skip functionality to avoid repeating steps and logging functionality to track progress. All outputs from individual functions are saved in the `model_outputs` directory for each species. Objects are saved as .rds objects in the corresponding subfolder as the model name (i.e. the sdmTMB model object is saved as `model_outputs/models/SDMTMB.rds`)
 
 # Ensemble Model
 
-Building the final ensemble model uses `build_sdm`, `make_sdm_predictions`, and `calculate_sdm_auc` as described above with `model = 'ens'`. The methods use the EFHSDM package for model building. Weights are calculated using the component model AUCs, normalized between 0 and 1 with a Gini score.
+Building the final ensemble model uses `build_sdm()`, `make_sdm_predictions()`, and `calculate_sdm_auc()` as described above with `model = 'ens'`. The methods use the EFHSDM package for model building. Weights are calculated using the component model AUCs, normalized between 0 and 1 with a Gini score.
 
-All steps are combined in the `ensemble_sdms_wrapper`: 
+All steps are combined in the [`ensemble_sdms_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions): 
 
 ```{r}
 #| eval: false
@@ -212,11 +212,11 @@ combs <- furrr::future_map(
 future::plan(sequential)
 ```
 
-Similar to `component_sdm_wrapper`, this wrapper function contains skip and logging functionalities (although this is significantly faster than building the component models so it is not truely necessary).
+Similar to [`component_sdm_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions), this wrapper function contains skip and logging functionalities (although this is significantly faster than building the component models so it is not truely necessary).
 
 The wrapper also provides the option to subset the component models if desired via the `models` argument. 
 
-Model output is saved similarly to the component models (i.e. the model object is saved as `model_outputs/models/ENSEMBLE.rds`). Model weights are saved as `model_outputs/ensemble_weighhts.rds`. 
+Model output is saved similarly to the component models (i.e. the model object is saved as `model_outputs/models/ENSEMBLE.rds`). Model weights are saved as `model_outputs/ensemble_weights.rds`. 
 
 # Runtimes 
 
@@ -233,7 +233,7 @@ Below are example run times for the final model runs for the Northeast CVA2.0 wi
 
 # Figures
 
-The functions `plot_sdms`, `plot_variable_radars`, and `plot_effort` are available to plot the ensemble SDM results. All figures are saved as PDFs and PNGs in the `figures` subfolder for each species. File names include a short description of the figure, plus the model name, and MOM6 data type (hindcast/forecast) and release code. 
+The functions `plot_sdms()`, `plot_variable_radars()`, and `plot_effort()` are available to plot the ensemble SDM results. All figures are saved as PDFs and PNGs in the `figures` subfolder for each species. File names include a short description of the figure, plus the model name, and MOM6 data type (hindcast/forecast) and release code. 
 
 ## Model Results
 
@@ -312,9 +312,9 @@ plot_sdms(
 
 ## Variable Importance
 
-`plot_variable_radars` produces a radar or spider plot illustrating relative variable importance for the given species models. 
+`plot_variable_radars()` produces a radar or spider plot illustrating relative variable importance for the given species models. 
 
-The outputs of variable importance vary slightly between models and the package-level methods used to calculate them. Therefore, the `normalize_variable_importance` function normalizes all of the variable importance values to 0 to 1 for each model so that the values can be compared across the models. The function also uses the ensemble weights to perform a weighted average of the variable importances across models to estimate variable importance to the ensemble model. 
+The outputs of variable importance vary slightly between models and the package-level methods used to calculate them. Therefore, the `normalize_variable_importance()` function normalizes all of the variable importance values to 0 to 1 for each model so that the values can be compared across the models. The function also uses the ensemble weights to perform a weighted average of the variable importances across models to estimate variable importance to the ensemble model. 
 
 ```{r}
 #| eval: false
@@ -341,7 +341,7 @@ The outputs of variable importance vary slightly between models and the package-
   )
 ```
 
-`plot_variable_radars` can accept the output from `normalize_variable_importance`: 
+`plot_variable_radars()` can accept the output from `normalize_variable_importance()`: 
 ```{r}
 #| eval: false
 # plot variable importance
@@ -355,7 +355,7 @@ plot_variable_radars(
 
 ## Effort Plots 
 
-To illustrate the temporal distribution of effort and species catches, matrix plots illustrating these efforts are generated with `plot_effort`. These are based on plots by Scott Large.
+To illustrate the temporal distribution of effort and species catches, matrix plots illustrating these efforts are generated with `plot_effort()`. These are based on plots by Scott Large.
 
 ```{r}
 #| eval: false
@@ -381,7 +381,7 @@ plot_effort(
 
 ## Plotting Wrapper 
 
-The `plot_sdm_wrapper` function provides a single function to plot all SDM related figures. The function manages all required data loading and saves all figures in the appropriate folder for each species. 
+The [`plot_sdm_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) function provides a single function to plot all SDM related figures. The function manages all required data loading and saves all figures in the appropriate folder for each species. 
 
 This function is not as computationally expensive as building the models, so it can be run with a simple for loop:
 
@@ -408,7 +408,7 @@ for (x in 1:length(spp.list)) {
 ```
 
 
-# Model Confidence Scoring 
+# Model Confidence Scoring - WIP
 
 In lieu of providing data quality scores on the predicted change in climate factors like in the original methods, we asked experts to provide model confidence scores for the final ensemble model. In short, these scores quantified how well the final ensemble models met experts' expectations. See the CVA2.0 book for more information.
 

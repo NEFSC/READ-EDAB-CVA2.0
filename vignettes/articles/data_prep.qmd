@@ -26,11 +26,11 @@ To build the species distribution models and calculate exposure, you will need t
 
 ## Fisheries Data
 
-The function `standardize_fisheries_data` can be used to standardize provided csv files or pull NEFSC survey or observer data from NEFSC databases via `survdat` for NEFSC survey data or ROracle for observer data. `standardize_fisheries_data` provides a single function to format data in a way that will be accepted by downstream functions. If you are pulling together data from a variety of sources, you will likely still need to manipulate data outside of this function to make sure that data are in a single csv file and that dates and times are in the correct format.
+The function `standardize_fisheries_data()` can be used to standardize provided csv files or pull NEFSC survey or observer data from NEFSC databases via `survdat` for NEFSC survey data or ROracle for observer data. `standardize_fisheries_data()` provides a single function to format data in a way that will be accepted by downstream functions. If you are pulling together data from a variety of sources, you will likely still need to manipulate data outside of this function to make sure that data are in a single csv file and that dates and times are in the correct format.
 
 ### Database Queries
 
-To pull NEFSC survey or observer data, a channel from the package `dbutils` must be provided:
+To pull NEFSC survey or observer data, a channel from the package [`dbutils`](https://github.com/andybeet/dbutils/tree/main) must be provided:
 
 ```{r}
 #| eval: false
@@ -80,7 +80,7 @@ head(exSt[,-1])
 
 ### Building & Combining Fisheries Datasets
 
-Once all fisheries datasets are standardized, species presence/absence needs to be matched to the desired spatiotemporal resolution for each species. This is done by matching the observations to a provided netcdf file containing the desired spatial grid and timestamps. Species presence/absence is determined of the desired species by looking for all possible species names (`all_names`) and then calculated on the desired timestep within each grid cell. The function is designed to convert both count and presence-absence data into presence-absence.
+Once all fisheries datasets are standardized, species presence/absence needs to be matched to the desired spatiotemporal resolution for each species. This is done by matching the observations to a provided netcdf file containing the desired spatial grid and timestamps. Species presence/absence is determined of the desired species by looking for all possible species names (`all_names`) and then calculated on the desired timestep within each grid cell. The function `build_fisheries_df()` is designed to convert both count and presence-absence data into presence-absence.
 
 If data come from fisheries dependent sources (`is_obs == TRUE`), then a threshold is applied before the raster is created, following McHenry et al 2019; rasters are only created if the species is present at least 30 times throughout the dataset.
 
@@ -95,7 +95,7 @@ pa.df <- build_fisheries_df(data = neamap, #csv output from standardize_fisherie
                            all_names = "Atlantic cod ,ATLANTIC COD ,Gadus morhua,Cod Atlantic,GADUS MORHUA") #all possible names for the desired species across data sources
 ```
 
-If you have multiple data sources to combine, `merge_fisheries_df` will determine the presence-absence of a species on the desired grid across multiple data.frames within a directory. All data.frames must be saved as csv files and be within the same directory, which is then passed to the function.
+If you have multiple data sources to combine, `merge_fisheries_df()` will determine the presence-absence of a species on the desired grid across multiple data.frames within a directory. All data.frames must be saved as csv files and be within the same directory, which is then passed to the function.
 
 ```{r}
 #| eval: false
@@ -108,7 +108,7 @@ pa.merged <- merge_fisheries_dfs(here::here("SDMs/TargetSpecies/input_csvs"))
 There are two wrapper functions to build and combine the fisheries data frames.
 
 #### Build Data Frames
-`save_df_wrapper` provides a wrapper for `build_fisheries_df`:
+[`save_df_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) provides a wrapper for `build_fisheries_df()`:
 
 ```{r}
 #| eval: false
@@ -187,11 +187,11 @@ The arguments data.frame relies on two preexisting files:
 
 Similar to sources, the above code also generates a TRUE/FALSE binary vector to flag which data sources are considered observer datasets and need to be filtered before they are matched to the desired grid. This vector (`is.obs.key`) needs to have the same length as the number of columns in `sources`.
 
-`save_df_wrapper` saves the produced data frames in `here::here('SDMs/TargetSpecies/input_csvs)` as a csv file. The resulting file has the same name as the source file used to produce it. 
+[`save_df_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) saves the produced data frames in `here::here('SDMs/TargetSpecies/input_csvs)` as a csv file. The resulting file has the same name as the source file used to produce it. 
 
 #### Combining Data Frames
 
-`combine_fisheries_dfs_wrapper` provides a wrapper for `merge_fisheries_dfs`:
+[`combine_fisheries_dfs_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) provides a wrapper for `merge_fisheries_dfs()`:
 
 ```{r}
 #| eval: false
@@ -216,9 +216,9 @@ This wrapper function only needs the species name to load in the csvs appropriat
 
 ### Pulling MOM6 Data
 
-The original workflow utilizes the Modular Ocean Model (MOM6) output from the Northeast Shelf. The `pull_mom6_hindcast` and `pull_mom6_forecast` functions provided in the package are designed to pull any MOM6 output from the Changing Ecosystem and Fisheries Initiative (CEFI) portal.
+The original workflow utilizes the Modular Ocean Model (MOM6) output from the Northeast Shelf. The `pull_mom6_hindcast()` and `pull_mom6_forecast()` functions provided in the package are designed to pull any MOM6 output from the Changing Ecosystem and Fisheries Initiative (CEFI) portal.
 
-The function `pull_mom6_hindcast` is designed to pull data from the hindcast simulations:
+The function `pull_mom6_hindcast()` is designed to pull data from the hindcast simulations:
 
 ```{r}
 #| eval: false
@@ -232,7 +232,7 @@ The function `pull_mom6_hindcast` is designed to pull data from the hindcast sim
                            chunk_size = 50) #how big to make data chunks for improved data pulls
 ```
 
-The function `pull_mom6_forecast` pulls data from the specified forecast simulations:
+The function `pull_mom6_forecast()` pulls data from the specified forecast simulations:
 
 ```{r}
 #| eval: false
@@ -247,7 +247,7 @@ The function `pull_mom6_forecast` pulls data from the specified forecast simulat
                             chunk_size = 50) 
 ```
 
-Note that `pull_forecast` has the additional argument 'init' which represents the initalization date (start date). As of October 2025, the seasonal and decadal forecasts from MOM6 include 10 ensembles with slightly different initial forcing parameters. `pull_mom6_forecast` returns a list containing both the 4D array of data across all ensembles, and a 3D array of data averaged across the ensembles.
+Note that `pull_mom6_forecast()` has the additional argument 'init' which represents the initalization date (start date). As of October 2025, the seasonal and decadal forecasts from MOM6 include 10 ensembles with slightly different initial forcing parameters. `pull_mom6_forecast()` returns a list containing both the 4D array of data across all ensembles, and a 3D array of data averaged across the ensembles.
 
 For either function, the JSON file link can be found on the [CEFI portal](https://psl.noaa.gov/cefi_portal/) in the 'Data Access' tab. The arguments `req_var`, `release`, `gt`, `of`, `init`, and `ens` help specify which variables to pull, at what output frequency, and what grid to pull (raw vs regrid; the latter is recommended). These need to match their corresponding columns in the JSON file **exactly**. See the documentation for these functions for more details.
 
@@ -255,7 +255,7 @@ Data pulls are relatively quick but it is recommended to save the outputs to avo
 
 ### Data Normalization
 
-Unlike the data pulling functions, which are MOM6-specific, the data normalization functions will work on any gridded data product. Data are normalized with a z-score. The functions include the option to calculate and use a domain wide average and standard deviation or a spatially and temporally-explicit mean and standard deviation (one average/standard deviation for the timeseries or one across space for every month).
+Unlike the data pulling functions, which are MOM6-specific, the data normalization functions will work on any gridded data product. Data are normalized with a z-score with `normalize_model_data()`. The functions include the option to calculate and use a domain wide average and standard deviation or a spatially and temporally-explicit mean and standard deviation (one average/standard deviation for the timeseries or one across space for every month) with `avg_model_data()` and `sd_model_data()`.
 
 ```{r}
 #| eval: false
@@ -278,7 +278,7 @@ norm_data <- normalize_model_data(
 
 ### MOM6 Wrapper Function
 
-The wrapper function `get_model_data_wrapper` allows you to quickly pull and normalize several different variables from the MOM6 hindcast or forecast. Each output (raw data, means/standard deviations, and normalized values) is saved to the `/SDM/Data/MOM6` directory.
+The wrapper function [`get_model_data_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) allows you to quickly pull and normalize several different variables from the MOM6 hindcast or forecast. Each output (raw data, means/standard deviations, and normalized values) is saved to the `/SDM/Data/MOM6` directory.
 
 Note that pulled data are normalized to their own mean and standard deviation, so if you would like to normalize a forecast timeseries to a different time period, you will need to run the corresponding functions separately.
 
@@ -338,7 +338,7 @@ If `spatial_temporal` is FALSE, then the averages and standard deviations are si
 
 ## Matching Fisheries and Environmental Data
 
-The function `match_fisheries_environment_data` combines both the fisheries and modeled environmental data. There is also the option to add additional environmental variables such as bathymetry from additional sources. For all environmental data, the raster layer names become the corresponding column names in the produced data.frame. 
+The function `match_fisheries_environment_data()` combines both the fisheries and modeled environmental data. There is also the option to add additional environmental variables such as bathymetry from additional sources. For all environmental data, the raster layer names become the corresponding column names in the produced data.frame. 
 
 ```{r}
 #| eval: false
@@ -364,7 +364,7 @@ df <- match_fisheries_environment_data(
       )
 ```
 
-Prior to modeling, correlated environmental variables should be removed. This action is performed by the `remove_corr` function.
+Prior to modeling, correlated environmental variables should be removed. This action is performed by the `remove_corr()` function.
 
 ```{r}
 #| eval: false
@@ -373,7 +373,7 @@ dfC <- remove_corr(df,
 ```
 
 ### Wrapper Function
-The function `prepare_dataframe_wrapper` serves as a wrapper for `match_fisheries_environment_data` and `remove_corr`. This function loads in the combined species presence-absence csv from `combine_fisheries_dfs_wrapper`/`merge_fisheries_dfs` and the normalized environmental data from `get_model_data_wrapper`. 
+The function [`prepare_dataframe_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) serves as a wrapper for `match_fisheries_environment_data()` and `remove_corr()`. This function loads in the combined species presence-absence csv from `combine_fisheries_dfs_wrapper()`/`merge_fisheries_dfs()` and the normalized environmental data from `normalize_model_data()`. 
 
 ```{r}
 #| eval: false
@@ -471,7 +471,7 @@ This package provides the code necessary to generate preliminary and final score
 
 If desired, species vulnerability can be assessed within stocks. To do this, shapefiles of the different stock regions must be prepared or acquired. 
 
-The function `make_stock_polygons` is provided to assist in building and saving polygons. To use this function, you will need:
+The function `make_stock_polygons()` is provided to assist in building and saving polygons. To use this function, you will need:
 
 1) A spatVector object of polygons to subset from 
 2) a data.frame that outlines which polygons are associated with which stock units
@@ -480,7 +480,7 @@ For the CVA2.0 on the Northeast Shelf, we used the [Greater Atlantic Region stat
 ```{r}
 #| eval: false
 
-##load in CAM polygons
+##load in statistical area polygons
 stat_areas <- terra::vect(here::here(
   'shpfiles/NEFSC_GIS/Statistical_Areas_2010_withNames.shp'
 ))
