@@ -28,18 +28,27 @@ Attribute scores were calculated using a weighted average following Equation 1 i
 | Very High | 4 |
 : Bin Weights
 
-The function `calculate_attribute_score` performs the weighted average: 
+The function `calculate_attribute_score` performs the weighted average for each attribute for each species: 
 
 ```{r}
 #| eval: false
-att_score <- calculate_attribute_score(
-  attribute = data, #a data frame containing all scores for a single attribute for a species
-    bootstrap = TRUE,
-    samples = 1000
+
+sens_scores <- read.csv(here::here('Sensitivity/Final/final_sensitivity_scores.csv')) #this is a csv file downloaded directly from the FSCVA portal of the final results 
+
+sens_species <- sens_scores[sens_scores$Stock.Name == "TargetSpecies",] #subset data set to a single species 
+
+atts <- unique(sens_species$Attribute.Name) 
+
+att_scores <- vector(length = length(atts)) #set up an empty vector for scores
+for(x in 1:length(atts)){
+att_scores[x] <- calculate_attribute_score(
+  attribute = sens_species[sens_species$Attribute.Name == atts[x],],
+    bootstrap = F
     )
+}
 ```
 
-`calculate_attribute_score` contains the option to calculate the weighted average on provided scores or perform a bootstrap analysis with the `bootstrap` flag. When `bootstrap = FALSE`, the weighted average is calculated on the provided scores and a value is returned. When `bootstrap = TRUE`, the provided scores are randomly resampled with replacement and a new score is calculated. The number of scores calculated is set by `samples`. All scores are returned in a vector.
+`calculate_attribute_score` contains the option to calculate the weighted average on provided scores or perform a bootstrap analysis with the `bootstrap` flag. When `bootstrap = FALSE`, the weighted average is calculated on the provided scores and a value is returned (see above example). When `bootstrap = TRUE`, the provided scores are randomly resampled with replacement and a new score is calculated. The number of scores calculated is set by `samples`. All scores are returned in a vector.
 
 # Total Sensitivity
 Following the original CVA methods, total sensitivity is calculated with a logic rule. This is the same logic rule used to calculate total exposure from individual variable exposure scores: 
@@ -56,8 +65,8 @@ The total sensitivity score is calculated using the `apply_sensitivity_logic_rul
 
 ```{r}
 #| eval: false
-total_sens <- apply_sensitivity_logic_rule(attributes, #a vector of observed attribute scores, or a data.frame of potential scores
-                                           bootstrap = TRUE)
+total_sens <- apply_sensitivity_logic_rule(att_scores, #a vector of observed attribute scores, or a data.frame of potential scores
+                                           bootstrap = FALSE)
 ```
 
 The function is written to calculate the total sensitivity scores on a vector if `calculate_attribute_score(bootstrap = F)` was used or a data.frame if `calculate_attribute_score(bootstrap = T)`
@@ -67,9 +76,8 @@ These functions are combined in the `calculate_sensitivity` function:
 ```{r}
 #| eval: false
 sensitivity <- calculate_sensitivity(
- species_attributes = attribute_data, #scores for all attributes for a single species 
-     bootstrap = TRUE,
-    samples = 1000
+ species_attributes = sens_species, #scores for all attributes for a single species 
+     bootstrap = F
 )
 ```
 
@@ -80,7 +88,7 @@ Similar to the original analysis, sensitivity experts also provided data quality
 
 ```{r}
 #| eval: false
-dq <- calculate_data_quality(species.data, 
+dq <- calculate_data_quality(sens_species, 
                              id.col = 'Species')
 ```
 
@@ -90,9 +98,20 @@ Certainty was calculated as the percent of bootstrapped total sensitivity scores
 
 ```{r}
 #| eval: false
+sensitivity <- calculate_sensitivity(
+ species_attributes = sens_species, 
+     bootstrap = F
+)
+
+sensitivity_boot <- calculate_sensitivity(
+ species_attributes = sens_species, 
+     bootstrap = T, 
+ samples = 1000
+)
+
 sensitivity.certainty <- calculate_sensitivity_certainty(
- bootstrap_scores = sensitivity.bootstrap, #results from `apply_sensitivity_logic_rule(boostrap = T)`
- expert_scores = species.sensitivity #results from `apply_sensitivity_logic_rule(boostrap = F)`
+ bootstrap_scores = sensitivity_boot, 
+ expert_scores = sensitivity 
 )
 ```
 
@@ -101,21 +120,21 @@ sensitivity.certainty <- calculate_sensitivity_certainty(
 The entire calculation can be run using `lapply` and `mapply` functions on the entire raw dataset from the FSCVA portal using only a few lines of code: 
 ```{r}
 #| eval: false
-data <-read.csv('expert_scores.csv') #raw sensitivity data from FSCVA Portal
+sens_scores <- read.csv(here::here('Sensitivity/Final/final_sensitivity_scores.csv')) #this is a csv file downloaded directly from the FSCVA portal of the final results
 #create list of data.frames for each species/stock
-species.data.list <- split(data, data$Stock.Name)
+species.data.list <- split(sens_scores, sens_scores$Stock.Name)
 species.sensitivity <- lapply(species.data.list, calculate_sensitivity, bootstrap = F) #calculate sensitivity w/o bootstrap
 sensitivity.bootstrap <- lapply(species.data.list, calculate_sensitivity, bootstrap = T) #calculate sensitivity with bootstrap to calculate certainty
 
 #get certainty
 sensitivity.certainty <- mapply(calculate_sensitivity_certainty, sensitivity.bootstrap, species.sensitivity, SIMPLIFY = F)
 sensitivityDF <- do.call(rbind, sensitivity.certainty) #convert list of vectors to a data.frame
-write.csv(sensitivityDF, './sensitivity.csv') #save results
+write.csv(sensitivityDF, here::here('Sensitivity/Final/sensitivity.csv')) #save results
 
 ## make data.quality spreadsheet 
 dq <- lapply(species.data.list, calculate_data_quality) #calculate mean data quality scores
 attributeDQ <- do.call(rbind, dq) #convert list of vectors to a data.frame
-write.csv(attributeDQ, './data_quality.csv') #save results
+write.csv(attributeDQ, here::here('Sensitivity/Final/data_quality.csv')) #save results
 ```
 
 The resulting sensitivity and data quality data.frames show the scores for each attribute. The `sensitivityDF` also includes a column for the total sensitivity and corresponding certainty. 
@@ -126,8 +145,44 @@ While the sensitivity calculation was not spatially explicit, it is helpful to m
 
 ```{r}
 #| eval: false
+
+#load stocks for plotting
+  stocks <- terra::vect(here::here(
+      'shpfiles/species_stock_areas/TargetSpecies.shp'
+    ))
+
+#get bathymetry for plotting
+statics <- terra::rast(here::here(
+  'SDMs/Data/staticVariables_cropped_terra_reproj.tif'
+))
+bathy <- statics$bathy
+
+stock_key <- c(
+  "EGOM" = "Eastern Gulf of Maine",
+  "GBK" = "Georges Bank",
+  "SNE" = "Southern New England",
+  "WGOM" = "Western Gulf of Maine",
+  "GOM" = "Gulf of Maine",
+  "GBGOM" = "Gulf of Maine/Georges Bank",
+  "CCGOM" = "Gulf of Maine/Cape Cod",  
+  "SNEMA"    = "Southern New England/Mid-Atlantic",
+  "MAB" = 'Mid Atlantic Bight',
+  'MARI' = 'MA/RI',
+  'LIS' = 'Long Island Sound',
+  'NJ-NYB' = 'NJ/NY',
+  'DMV' = 'DE/MA/VA',
+  "NORTH" = "Northern",
+  "SOUTH" = 'Southern',
+  "global" = "Range"
+)
+
+#load in exposure raster to use as a template - helps ensure that both sensitivity and exposure rasters have the same extent to calculate vulnerability later
+template <- terra::rast(
+        here::here('Exposure/TargetSpecies/Data/total_exposure_map_all_var_r20250925_i202501_r20250715_20142023.tif'
+    ))
+
 srast <- make_sensitivity_raster(
-      species = species_name, #name should match one of the names in the sensitivity data.frame
+      species = "TargetSpecies", #name should match one of the names in the sensitivity data.frame
       sensitivity = sensitivityDF,
       stocks = stocks,
       species_col = 'Species',
@@ -136,7 +191,7 @@ srast <- make_sensitivity_raster(
       total_sens_col = 'Total.Sensitivity',
       bathymetry = bathy,
       bathymetry_range = c(-1000, 0),
-      r_template = template #this can be any raster with the same extent and resolution as the exposure raster to calculate vulnerability later
+      r_template = template 
     )
 ```
 
@@ -144,6 +199,14 @@ If species sensitivity was quantified at the stock level, stock-level scores wil
 
 ```{r}
 #| eval: false
+
+#get coastline for plotting
+land <- terra::vect(here::here(
+  'shpfiles/gshhg-shp-2.3.7/GSHHS_shp/i/GSHHS_i_L1.shp'
+))
+landNE <- terra::crop(land, bathy)
+
+#plot
   plot_total_map_timeseries(
     map = srast,
     timeseries = NULL,

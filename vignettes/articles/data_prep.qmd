@@ -421,8 +421,8 @@ This wrapper function has the option to merge all environmental rasters, or only
 
 ```{r}
 #| label: Species List Format
-spp <- read.csv('spp_list.csv')
-head(spp)
+spp.list <- read.csv('spp_list.csv')
+head(spp.list)
 ```
 
 The corresponding matrices that define which variables correspond to each guild should look like this:
@@ -479,6 +479,26 @@ The function `make_stock_polygons` is provided to assist in building and saving 
 For the CVA2.0 on the Northeast Shelf, we used the [Greater Atlantic Region statistical areas](https://www.fisheries.noaa.gov/resource/map/greater-atlantic-region-statistical-areas) to define our stocks. 
 ```{r}
 #| eval: false
+
+##load in CAM polygons
+stat_areas <- terra::vect(here::here(
+  'shpfiles/NEFSC_GIS/Statistical_Areas_2010_withNames.shp'
+))
+
+#get bathymetry for plotting
+statics <- terra::rast(here::here(
+  'SDMs/Data/staticVariables_cropped_terra_reproj.tif'
+))
+bathy <- statics$bathy
+
+#get coastline for plotting
+land <- terra::vect(here::here(
+  'shpfiles/gshhg-shp-2.3.7/GSHHS_shp/i/GSHHS_i_L1.shp'
+))
+landNE <- terra::crop(land, bathy)
+
+stock_key <- read.csv(here::here('shpfiles/species_stock_areas/stock_key.csv')) #a data.frame containing the stock names and corresponding polygon IDs in stat_areas
+
 make_stock_polygons(
   key = stock_key, #data.frame describing which polygons correspond to each stock
   species_col = 'Name',

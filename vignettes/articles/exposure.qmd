@@ -24,6 +24,20 @@ Exposure for each environmental variable or climate factor was calculated as a z
 `calculate_raw_exposure` calculates the exposure scores using `avg_model_data`, `sd_model_data`, and `normalize_model_data`: 
 ```{r}
 #| eval: false
+
+#load in hindcast
+  hindcast <- terra::rast(here::here('SDMs/Data/MOM6/raw_MOM6_bottomT_hindcast_r20250715_global.tif'))
+  hindcast <- hindcast[[253:372]] #subset to the last ten years of MOM6 hindcast (2014-2023)
+
+#load in forecast
+  forecast <- terra::rast(here::here('SDMs/Data/MOM6/raw_MOM6_bottomT_forecast_r20250925_i202501_global_average.tif'))
+
+#load in bathy for masking
+staticR <- terra::rast(here::here('SDMs/Data/staticVariables_cropped_terra_reproj.tif')) #staticR
+#bathy object = staticR$bathy
+bathy <- terra::wrap(staticR$bathy) #this is required because of the way terra holds rasters in memory and how things are distributed in parallel with future_map; the bathy raster gets unwrapped within the wrapper function
+
+#calculate raw exposure
   raw_exp <- calculate_raw_exposure(
     present = hindcast,
     future = forecast,
@@ -102,6 +116,9 @@ tagList(
 )
 ```
 
+Downstream wrapper functions were designed to work with ranked exposure values saved with the following naming convention:
+*short_name*_ranked_exposure_**forecast_release**_*forecast_init*_**hindcast_release**_*hindcast_years*_global.tif
+
 # Species-Specific Factor Exposure 
 
 Once exposure has been ranked for each month, ranks are averaged spatially across months. The ensemble species distribution model is used as weights in this average to account for predicted habitat use. 
@@ -110,6 +127,40 @@ The `make_variable_exposure` function provides the functionality to calculate ex
 
 ```{r}
 #| eval: false
+
+  #avg ensemble HSM
+  abund <- terra::rast(here::here('SDMs/TargetSpecies/output_rasters/ENSEMBLE_hindcast_r20250715_masked_global.tif'))
+  avgHSM <- terra::tapp(
+    abund,
+    rep(1:12, times = terra::nlyr(abund) / 12),
+    fun = 'mean'
+  ) #assuming ensemble is predicted on monthly timesteps and encompases complete years (ie starts in a January and stops in a December), create monthly average data
+  names(avgHSM) <- month.abb
+  
+  #pull ranked exposure data 
+  #get variable names 
+  var.names <- c(
+  'bottomT',
+  'bottomO2',
+  'bottomS',
+  'bottomArg'
+)
+  #ranked exposure data
+  exp_rasters <- vector(mode = 'list', length = length(var.names))
+  for (x in seq_along(var.names)) {
+    exp <- terra::rast(here::here(
+      'Exposure/RawExposure/Data/',
+      var.names[x],
+      '_rankedexposure.tif'
+    ))
+
+    #reproject because there are slight differences in resolution/extent for some reason, especially with the forecasts
+    exp_aligned <- terra::resample(exp, avgHSM, method = "bilinear")
+
+    exp_rasters[[x]] <- exp_aligned
+  }
+  names(exp_rasters) <- var.names
+
 # `type = 'map'` averages the monthly ranked exposure timeseries across months to produce a single map
   mapExp <- make_variable_exposure(
     type = 'map',
@@ -118,6 +169,10 @@ The `make_variable_exposure` function provides the functionality to calculate ex
   )
   
 #`type = 'timeseries'` averages the monthly ranked exposure timeseries spatially to produce a single value for each month, resulting in an annual timeseries 
+  stocks <- terra::vect(here::here(
+      'shpfiles/species_stock_areas/TargetSpecies.shp'
+    ))
+  
   timeExp <- make_variable_exposure(
     type = 'timeseries',
     ranked_exposure = exp_rasters,
@@ -126,7 +181,9 @@ The `make_variable_exposure` function provides the functionality to calculate ex
   )
 ```
 
-If `type = 'timeseries'`, you have the option to provide spatVectors representing areas of interest such as stock boundaries in the `stock_polys` argument. If a spatVector object is provided, averaging will across the entire domain and within the provided areas. If no object is provided, averaging will just occur over the entire provided domain.
+If `type = 'map`', the output will be a spatRaster with a number of layers equal to the number of items in `exp_rasters`. 
+
+If `type = 'timeseries'`, the output will be a matrix with 12 columns and at least one row. In this case, you have the option to provide spatVectors representing areas of interest such as stock boundaries in the `stock_polys` argument. If a spatVector object is provided, averaging will across the entire domain and within the provided areas. The number of rows in the output matrix will be equal to the number of stock regions + 1 for the global mean. If no object is provided, averaging will just occur over the entire provided domain and the output matrix will just have one row.
 
 See the [Figures](exposure.qmd#Figures) section for examples of the results.
 
@@ -137,10 +194,16 @@ By default, the wrapper function only calculates species-specific exposure for c
 
 ```{r}
 #| eval: false
-for (x in 1:length(spp.list)) {
+#load in species metadata to loop through names
+spp.list <- read.csv(
+  here::here('SDMs/spp_list.csv')
+)
+spp.list$Name <- gsub(' ', '', spp.list$Common.Name) #make clean names to make folders if necessary/match to folder names
+
+for (x in 1:nrow(spp.list)) {
   variable_exposures_wrapper(
-    spp = spp.list[x],
-    forecast_release = 'r20250925',
+    spp = spp.list$Name[x],
+    forecast_release = 'r20250925', 
     forecast_init = 'i202501',
     hindcast_release = 'r20250715',
     hindcast_yr_range = '20142023',
@@ -156,6 +219,10 @@ for (x in 1:length(spp.list)) {
 
 This calculation could be parallelized if desired, but is light enough to run in a simple for loop in a few minutes. 
 
+The wrapper saves the maps as GEOTIFFs and the timeseries matrices as .rds files with the following naming convention:
+- Maps: variable_exposure_maps_**forecast_release**_*forecast_init*_**hindcast_release**_*hindcast_years*.tif
+- Timeseries: variable_exposure_timeseries_**forecast_release**_*forecast_init*_**hindcast_release**_*hindcast_years*.rds
+
 # Total Exposure 
 
 Following the original analysis, factor level exposure values for each species are combined with a logic rule. The logic rule can be applied spatially (within grid cells) or temporally (within a single month). Like `make_variable_exposure`, this is controlled with the `type` argument.
@@ -170,6 +237,11 @@ Following the original analysis, factor level exposure values for each species a
 
 ```{r}
 #| eval: false
+
+mapExp <- terra::rast(here::here(
+      'Exposure/TargetSpecies/Data/variable_exposure_maps_r20250925_i202501_r20250715_20142023.tif'
+  )) # mapExp
+
 # total exposure spatially
   mapTot <- make_total_exposure(
     type = 'map',
@@ -178,8 +250,15 @@ Following the original analysis, factor level exposure values for each species a
     variable_weights = NA,
     weight_threshold = NA
   )
+  
+#load in timeseries
+    #variable timeseries
+  vecExp <- readRDS(
+    file = here::here('Exposure/TargetSpecies/Data/variable_exposure_timeseries_r20250925_i202501_r20250715_20142023.rds')
+  ) #vecExp
+  
 #total exposure across time
-timeAll <- make_total_exposure(
+timeTot <- make_total_exposure(
     type = 'timeseries',
     variable_exposure = timeExp,
     count_all = T,
@@ -190,18 +269,55 @@ timeAll <- make_total_exposure(
 
 This calculation assumes that all available factors will be important to the amount of change a species is exposed to. Because we can estimate variable importance to each of the species' distributions, we can apply the logic rule to only a subset of climate factors based on their importance to the species' distribution, assuming these relationships will not change under future climate conditions. Therefore, `make_total_exposure` provides the option to calculate total exposure with a subset of variables with the `count_all` argument. 
 
-If `count_all = TRUE`, all provided factors are used to calculate total exposure. If `count_all = FALSE`, a named vector of variable importances must be provided via `variable_weights`. The vector names must match the names of the provided factor exposure rasters (if `type = 'map'`) or column names (if `type = 'timeseries'`) for subsetting to work properly. All factors with weights below the `weight_threshold` value will not be included in the total exposure calculation. 
+If `count_all = TRUE`, all provided factors are used to calculate total exposure. If `count_all = FALSE`, a named vector of variable importances must be provided via `variable_weights`. The vector names must match the names of the provided factor exposure rasters (if `type = 'map'`) or column names (if `type = 'timeseries'`) for subsetting to work properly. All factors with weights below the `weight_threshold` value will not be included in the total exposure calculation. If you have already run `normalize_variable_importance` with all variables, it is recommended that you run it again including with just the climate factors to calculate "dynamic variable importance". This will help understand how the dynamic environmental variables are important, without other variables such as time or geographic variables dominating. 
 
-See the [Figures](exposure.qmd#Figures) section for examples of the results.
+Due to exposure being calculated with fewer factors, these results are always lower than the total exposures calculated with all available factors. 
 
 ```{r}
 #| eval: false
+#| 
+  #ensemble weights
+  weights <- readRDS (here::here('SDMs/TargetSpecies/model_output/ensemble_weights.rds')) #weights
+
+ #calculate normalized variable importance
+  #read in variable importance outputs & create list
+  flist <- dir(
+    here::here('SDMs/TargetSpecies/model_output/importance'),
+    full.names = T,
+    pattern = 'rds'
+  )
+  imp_list <- vector(mode = 'list', length = length(flist))
+  for (x in 1:length(flist)) {
+    imp <- readRDS(flist[x])
+    imp_list[[x]] <- imp
+  }
+  names(imp_list) <- gsub(
+    '.rds',
+    '',
+    dir(
+      here::here('SDMs/TargetSpecies/model_output/importance'),
+      full.names = F,
+      pattern = 'rds'
+    )
+  )
+  imp_list <- imp_list[names(imp_list) %in% names(weights)]
+
+  #pull variable names from mapexp
+  dyn_vars <- names(mapExp)
+
+  #create variable importance
+  var_imp <- normalize_variable_importance(
+    vars = dyn_vars,
+    ens_weights = weights,
+    imp_list = imp_list
+  )
+
 # total exposure spatially
   mapImp <- make_total_exposure(
     type = 'map',
     variable_exposure = mapExp,
     count_all = F,
-    variable_weights = var_imp, 
+    variable_weights = var_imp[nrow(var_imp),], #normalize_variable_importance returns a matrix of the variable importances from all models - the final row is always the weighted average representing the ensemble 
     weight_threshold = 0.1
   )
   
@@ -214,6 +330,8 @@ See the [Figures](exposure.qmd#Figures) section for examples of the results.
     weight_threshold = 0.1
   )
 ```
+
+See the [Figures](exposure.qmd#Figures) section for examples of the results.
 
 ## Wrapper Function
 
@@ -251,13 +369,63 @@ Two functions are available to plot the exposure results: `plot_variable_map_tim
 
 ```{r}
 #| eval: false
+
+#get bathymetry for plotting
+statics <- terra::rast(here::here(
+  'SDMs/Data/staticVariables_cropped_terra_reproj.tif'
+))
+bathy <- statics$bathy
+
+#get coastline for plotting
+land <- terra::vect(here::here(
+  'shpfiles/gshhg-shp-2.3.7/GSHHS_shp/i/GSHHS_i_L1.shp'
+))
+landNE <- terra::crop(land, bathy)
+
+
+# Map raw abbreviations to long display names
+stock_key <- c(
+  "EGOM" = "Eastern Gulf of Maine",
+  "GBK" = "Georges Bank",
+  "SNE" = "Southern New England",
+  "WGOM" = "Western Gulf of Maine",
+  "GOM" = "Gulf of Maine",
+  "GBGOM" = "Gulf of Maine/Georges Bank",
+  "SNEMA" = "Southern New England/Mid-Atlantic",
+  "CCGOM" = "Gulf of Maine/Cape Cod",
+  "NORTH" = "Northern",
+  "SOUTH" = 'Southern',
+  "global" = "Range"
+)
+
+### map factor abbreviations to long names for plotting 
+var_key <- c(
+  'bottomT' = 'Bottom\nTemperature',
+  'bottomO2' = 'Bottom\nOxygen',
+  'bottomS' = 'Bottom\nSalinity',
+  'bottomArg' = 'Bottom\nAragonite',
+  'surfaceT' = 'Surface\nTemperature',
+  'surfaceS' = 'Surface\nSalinity',
+  'surfacepH' = 'Surface pH',
+  'MLD' = 'Mixed layer\ndepth',
+  'diazPP' = 'Diazotroph\nprim. prod.',
+  'smallPP' = 'Small phyto.\nprim. prod.',
+  'mediumPP' = 'Medium phyto.\nprim. prod.',
+  'largePP' = 'Large phyto.\nprim. prod.',
+  'smallZoo' = 'Small\nzoo.\nbiomass',
+  'mediumZoo' = 'Medium\nzoo.\nbiomass',
+  'largeZoo' = 'Large\nzoo.\nbiomass',
+  'intNPP' = 'Net primary\nproduction',
+  'POC' = 'Downward Flux of\nParticulate\nOrganic Carbon'
+)
+
   plot_variable_map_timeseries(
-    data = varMaps,
+    data = mapExp,
     stocks = stocks,
     stock_key = stock_key, #used to abbreviate stock names
-    coastline = coastline,
-    bathymetry = bathymetry,
-    variable_df = variable_df,
+    coastline = laneNE,
+    bathymetry = bathy,
+    variable_df = var_key,
     fig_name = 'variable_exposure_maps'
   )
 ```
@@ -287,13 +455,13 @@ The plot type is designated by the data provided; if both raster and timeseries 
 ```{r}
 #| eval: false
   plot_total_map_timeseries(
-    map = expMaps,
-    timeseries = vecExp,
+    map = mapsTot,
+    timeseries = timeTot,
     stocks = stocks,
     stock_key = stock_key,
     metric = 'exposure',
-    coastline = coastline,
-    bathymetry = bathymetry,
+    coastline = landNE,
+    bathymetry = bathy,
     fig_name = 'total_exposure_map_timeseries'
   )
 ```
@@ -304,14 +472,14 @@ The wrapper function `plot_exposure_wrapper` handles plotting all exposure relat
 
 ```{r}
 #| eval: false
-for (x in 1:length(spp.list)) {
+
+for (x in 1:nrow(spp.list)) {
   plot_exposure_wrapper(
-    spp = spp.list[x],
+    spp = spp.list$Name[x],
     forecast_release = 'r20250925',
     forecast_init = 'i202501',
     hindcast_release = 'r20250715',
     hindcast_yr_range = '20142023',
-    variable_df = varDF,
     coastline = landNE,
     bathymetry = bathy,
     stock_key = stock_key,

@@ -180,7 +180,7 @@ combs <- furrr::future_map(
 future::plan(sequential)
 ```
 
-`component_sdm_wrapper` contains skip functionality to avoid repeating steps and logging functionality to track progress. All outputs from individual functions are saved in the `model_outputs` directory for each species.
+`component_sdm_wrapper` contains skip functionality to avoid repeating steps and logging functionality to track progress. All outputs from individual functions are saved in the `model_outputs` directory for each species. Objects are saved as .rds objects in the corresponding subfolder as the model name (i.e. the sdmTMB model object is saved as `model_outputs/models/SDMTMB.rds`)
 
 # Ensemble Model
 
@@ -216,6 +216,8 @@ Similar to `component_sdm_wrapper`, this wrapper function contains skip and logg
 
 The wrapper also provides the option to subset the component models if desired via the `models` argument. 
 
+Model output is saved similarly to the component models (i.e. the model object is saved as `model_outputs/models/ENSEMBLE.rds`). Model weights are saved as `model_outputs/ensemble_weighhts.rds`. 
+
 # Runtimes 
 
 Building the ensemble SDMs is the most time consuming portion of the workflow, depending on the number of species you are working with, so utilizing the wrapper functions and parallelizing the code whenever possible is highly recommended. 
@@ -231,7 +233,7 @@ Below are example run times for the final model runs for the Northeast CVA2.0 wi
 
 # Figures
 
-The functions `plot_sdms`, `plot_variable_radars`, and `plot_effort` are available to plot the ensemble SDM results. 
+The functions `plot_sdms`, `plot_variable_radars`, and `plot_effort` are available to plot the ensemble SDM results. All figures are saved as PDFs and PNGs in the `figures` subfolder for each species. File names include a short description of the figure, plus the model name, and MOM6 data type (hindcast/forecast) and release code. 
 
 ## Model Results
 
