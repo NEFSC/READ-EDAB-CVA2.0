@@ -20,7 +20,7 @@ In addition to the vulnerability score, the Climate Vulnerability Assessment als
 
 Experts quantify directional effect using a tally system, similar to the sensitivity score. Experts are asked to indicate whether they believe based on the species life history if climate change will have a positive, negative, or neutral impact on the species. These methods are unchanged from the original analysis. 
 
-Similar to sensitivity, the overall directional effect score is calculated as a weighted average of the number of tallies in each of the three bins. Weights were -1, 0, and 1 for negative, neutral, and positive scores, respectively. Certainty was calculated using bootstrapping methods, similar to the sensitivity analysis. These calculations are performed by `calculate_directionality()` and `calculate_directionality_certainty()`. 
+Similar to sensitivity, the overall directional effect score is calculated as a weighted average of the number of tallies in each of the three bins. Weights were -1, 0, and 1 for negative, neutral, and positive scores, respectively. Certainty was calculated using bootstrapping methods, similar to the sensitivity analysis. These calculations are performed by `calculate_directional_effect()` and `calculate_bootstrap_certainty()`. 
 
 ```{r}
 #| eval: false
@@ -29,20 +29,20 @@ direct <- read.csv(here::here("/AdditionalMetrics/Directionality/combined_direct
 
 species_scores <- direct[direct$Species == "TargetSpecies",]
 
-directionaleffect <- calculate_directionality(
+directionaleffect <- calculate_directional_effect(
  species = species_scores, #scores for a single species 
      bootstrap = F
 )
 
-directional_boot <- calculate_directionality(
+directional_boot <- calculate_directional_effect(
  species = species_scores, #scores for a single species 
      bootstrap = TRUE,
     samples = 1000
 )
 
-directional_certainty <- calculate_directionality_certainty(
- bootstrap_scores = directional_boot, #results from `apply_sensitivity_logic_rule(boostrap = T)`
- expert_scores = directionaleffect #results from `apply_sensitivity_logic_rule(boostrap = F)`
+directional_certainty <- calculate_bootstrap_certainty(
+ bootstrap_scores = directional_boot, #results from `apply_sensitivity_logic_rule(bootstrap = T)`
+ expert_scores = directionaleffect #results from `apply_sensitivity_logic_rule(bootstrap = F)`
 )
 ```
 
@@ -89,11 +89,11 @@ hindcast <- terra::rast(
 The function returns a list containing a matrix containing the calculated metrics for each timestamp, and if `poly_dir` is provided, the area polygons. The area polygons are also saved in the specified directory. 
 
 ## Helpers 
-The function utilizes two helper functions to assist in the calculations: `get_edges()` and `get_kde()`. 
+The function utilizes two helper functions to assist in the calculations: `get_edges()` and `get_contours()`. 
 
 `get_edges()` calculates the leading and trailing edges from a single raster, using a cumulative density function weighted by the model results. The probabilities are set by `trailing_p` and `leading_p`.  
 
-`get_kde()` calculates the suitability contours for the given probability. The helper is called twice, once for `core_p` and once for `range_p`. 
+`get_contours()` calculates the suitability contours for the given probability. The helper is called twice, once for `core_p` and once for `range_p`. 
 
 ## Figures 
 

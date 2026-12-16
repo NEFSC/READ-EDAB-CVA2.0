@@ -94,7 +94,7 @@ dq <- calculate_data_quality(sens_species,
 
 ## Sensitivity Certainty 
 
-Certainty was calculated as the percent of bootstrapped total sensitivity scores that match the expert-derived total scores. The certainty associated with the total sensitivity score is calculated with the `calculate_sensitivity_certainty()` function:
+Certainty was calculated as the percent of bootstrapped total sensitivity scores that match the expert-derived total scores. The certainty associated with the total sensitivity score is calculated with the `calculate_bootstrap_certainty()` function:
 
 ```{r}
 #| eval: false
@@ -109,9 +109,9 @@ sensitivity_boot <- calculate_sensitivity(
  samples = 1000
 )
 
-sensitivity.certainty <- calculate_sensitivity_certainty(
- bootstrap_scores = sensitivity_boot, 
- expert_scores = sensitivity 
+sensitivity.certainty <- calculate_bootstrap_certainty(
+ bootstrap_scores = sensitivity_boot$`Total Sensitivity`, 
+ expert_scores = sensitivity$`Total Sensitivity`
 )
 ```
 
@@ -126,8 +126,14 @@ species.data.list <- split(sens_scores, sens_scores$Stock.Name)
 species.sensitivity <- lapply(species.data.list, calculate_sensitivity, bootstrap = F) #calculate sensitivity w/o bootstrap
 sensitivity.bootstrap <- lapply(species.data.list, calculate_sensitivity, bootstrap = T) #calculate sensitivity with bootstrap to calculate certainty
 
+#subset to just total column for certainty calculation
+sensitivity <- do.call(rbind, species.sensitivity)
+
+#subset to just total column for certainty calculation
+sensitivity.boot <- lapply(sensitivity.bootstrap, `[[`, "Total Sensitivity")
+
 #get certainty
-sensitivity.certainty <- mapply(calculate_sensitivity_certainty, sensitivity.bootstrap, species.sensitivity, SIMPLIFY = F)
+sensitivity.certainty <- mapply(calculate_bootstrap_certainty, sensitivity.bootstrap, sensitivity$`Total Sensitivity`, SIMPLIFY = F)
 sensitivityDF <- do.call(rbind, sensitivity.certainty) #convert list of vectors to a data.frame
 write.csv(sensitivityDF, here::here('Sensitivity/Final/sensitivity.csv')) #save results
 
