@@ -30,9 +30,6 @@ calculate_sensitivity <- function(
   bootstrap = TRUE,
   samples = 10000
 ) {
-  #species_attributes is a list of dataframes, with one data frame per species
-  #bootstrap is boolean TRUE/FALSE to trigger bootstrapping
-  #samples is the number of samples to use in bootstrapping
 
   #subset by attribute
   attribute.list <- split(species_attributes, species_attributes$Attribute.Name) #make list of data frames with one data frame per list
