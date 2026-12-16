@@ -7,8 +7,7 @@
 #' @param data all data exported from database
 #' @param species list of all the species in the order you want them to appear in the plots
 #' @param plots_name desired name of plot file. file extension not needed.
-#' @param sensitivity TRUE indicates sensitivity attribute scores should be plotted. FALSE indicates exposure factor scores should be plotted
-#' @param plot_data_quality TRUE indicates the average data quality for each attribute should be printed on the plot, FALSE indicates this should not be printed on the plot
+#' #' @param plot_data_quality TRUE indicates the average data quality for each attribute should be printed on the plot, FALSE indicates this should not be printed on the plot
 #' @param plot_legend TRUE indicates a legend of the scorers should be printed on the plots, FALSE indicates this legend should not be printed
 #' @param preliminary TRUE indicates that the "Preliminary Results" label should be printed at the top of the plots, FALSE indicates this should not be printed on the plots
 #' @param scorer TRUE indicates that individual PDF reports for each scorer should also be produced.
@@ -22,7 +21,6 @@ make_sensitivity_barplots <- function(
   data,
   species,
   plots_name,
-  sensitivity = TRUE,
   plot_data_quality = FALSE,
   plot_legend = TRUE,
   preliminary = TRUE,
@@ -32,27 +30,16 @@ make_sensitivity_barplots <- function(
   #########################################################
   ### Get information we need from the data file
 
-  # get a list of the attributes, either sensitivity or exposure
-  if (sensitivity == TRUE) {
+  # get a list of the attributes
     attributes <- levels(as.factor(data$Attribute.Name[which(
       data$Attributes == 'Sensitivity Attribute'
     )]))
-  } else {
-    attributes <- levels(as.factor(data$Attribute.Name[which(
-      data$Attributes == 'Exposure Factor'
-    )]))
-  }
+ 
 
-  # Get a list of the sensitivity attribute/exposure factor scorers
-  if (sensitivity == TRUE) {
+  # Get a list of the sensitivity attribute scorers
     scorers <- levels(as.factor(data$Scorer[which(
       data$Attributes == 'Sensitivity Attribute' & !is.na(data$Scoring.Rank1)
     )]))
-  } else {
-    scorers <- levels(as.factor(data$Scorer[which(
-      data$Attributes == 'Exposure Factor' & !is.na(data$Scoring.Rank1)
-    )]))
-  }
 
   # Get the total number of scorers
   num.scorers <- length(scorers)
@@ -105,19 +92,12 @@ make_sensitivity_barplots <- function(
     )
 
     # get all the rows with scores for that species
-    if (sensitivity == TRUE) {
       rows <- which(
         data$Stock.Name == species[i] &
           !is.na(data$Scoring.Rank1) &
           data$Attributes == 'Sensitivity Attribute'
       )
-    } else {
-      rows <- which(
-        data$Stock.Name == species[i] &
-          !is.na(data$Scoring.Rank1) &
-          data$Attributes == 'Exposure Factor'
-      )
-    }
+
     species.data <- data[rows, ]
 
     # get all the scorers who scored for this species, across all sensitivity attributes/exposure factors
@@ -280,19 +260,12 @@ make_sensitivity_barplots <- function(
         )
 
         # get all the rows with scores for that species
-        if (sensitivity == TRUE) {
           rows <- which(
             data$Stock.Name == species.scored[j] &
               !is.na(data$Scoring.Rank1) &
               data$Attributes == 'Sensitivity Attribute'
           )
-        } else {
-          rows <- which(
-            data$Stock.Name == species.scored[j] &
-              !is.na(data$Scoring.Rank1) &
-              data$Attributes == 'Exposure Factor'
-          )
-        }
+
         species.data <- data[rows, ]
 
         # get all the scorers who scored for this species, across sensitivity attributes
