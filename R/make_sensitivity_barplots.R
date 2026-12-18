@@ -7,7 +7,7 @@
 #' @param data all data exported from database
 #' @param species list of all the species in the order you want them to appear in the plots
 #' @param plots_name desired name of plot file. file extension not needed.
-#' #' @param plot_data_quality TRUE indicates the average data quality for each attribute should be printed on the plot, FALSE indicates this should not be printed on the plot
+#' @param plot_data_quality TRUE indicates the average data quality for each attribute should be printed on the plot, FALSE indicates this should not be printed on the plot
 #' @param plot_legend TRUE indicates a legend of the scorers should be printed on the plots, FALSE indicates this legend should not be printed
 #' @param preliminary TRUE indicates that the "Preliminary Results" label should be printed at the top of the plots, FALSE indicates this should not be printed on the plots
 #' @param scorer TRUE indicates that individual PDF reports for each scorer should also be produced.
