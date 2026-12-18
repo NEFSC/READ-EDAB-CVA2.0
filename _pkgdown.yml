@@ -12,7 +12,6 @@ reference:
   - build_sdm
   - starts_with("calculate_")
   - pseudo_r2_brt
-  - calculate_directionality
   - get_edges
   - get_kde
 - title: "Create Outputs"
