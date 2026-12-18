@@ -12,8 +12,7 @@ reference:
   - build_sdm
   - starts_with("calculate_")
   - pseudo_r2_brt
-  - get_edges
-  - get_kde
+  - starts_with("get_")
 - title: "Create Outputs"
   desc: "Functions used to create figures, tables and output files"
 - contents:
