@@ -31,15 +31,14 @@ make_sensitivity_barplots <- function(
   ### Get information we need from the data file
 
   # get a list of the attributes
-    attributes <- levels(as.factor(data$Attribute.Name[which(
-      data$Attributes == 'Sensitivity Attribute'
-    )]))
- 
+  attributes <- levels(as.factor(data$Attribute.Name[which(
+    data$Attributes == 'Sensitivity Attribute'
+  )]))
 
   # Get a list of the sensitivity attribute scorers
-    scorers <- levels(as.factor(data$Scorer[which(
-      data$Attributes == 'Sensitivity Attribute' & !is.na(data$Scoring.Rank1)
-    )]))
+  scorers <- levels(as.factor(data$Scorer[which(
+    data$Attributes == 'Sensitivity Attribute' & !is.na(data$Scoring.Rank1)
+  )]))
 
   # Get the total number of scorers
   num.scorers <- length(scorers)
@@ -92,11 +91,11 @@ make_sensitivity_barplots <- function(
     )
 
     # get all the rows with scores for that species
-      rows <- which(
-        data$Stock.Name == species[i] &
-          !is.na(data$Scoring.Rank1) &
-          data$Attributes == 'Sensitivity Attribute'
-      )
+    rows <- which(
+      data$Stock.Name == species[i] &
+        !is.na(data$Scoring.Rank1) &
+        data$Attributes == 'Sensitivity Attribute'
+    )
 
     species.data <- data[rows, ]
 
@@ -260,11 +259,11 @@ make_sensitivity_barplots <- function(
         )
 
         # get all the rows with scores for that species
-          rows <- which(
-            data$Stock.Name == species.scored[j] &
-              !is.na(data$Scoring.Rank1) &
-              data$Attributes == 'Sensitivity Attribute'
-          )
+        rows <- which(
+          data$Stock.Name == species.scored[j] &
+            !is.na(data$Scoring.Rank1) &
+            data$Attributes == 'Sensitivity Attribute'
+        )
 
         species.data <- data[rows, ]
 

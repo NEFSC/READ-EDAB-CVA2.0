@@ -30,7 +30,7 @@ make_sdm_predictions <- function(
   weights = NULL
 ) {
   # Fail fast check
-  valid_models <- c('gam', 'maxent',  'brt', 'sdmtmb', 'ensemble')
+  valid_models <- c('gam', 'maxent', 'brt', 'sdmtmb', 'ensemble')
   if (!model %in% valid_models) {
     stop("Model must be one of: ", paste(valid_models, collapse = ", "))
   }
@@ -134,7 +134,7 @@ make_sdm_predictions <- function(
       r_pred <- terra::rast(p_df, type = "xyz")
       terra::crs(r_pred) <- terra::crs(template_r)
       hsm[[x]] <- terra::extend(r_pred, template_r) # Ensures alignment
-    } 
+    }
   }
 
   hsm <- terra::rast(hsm)

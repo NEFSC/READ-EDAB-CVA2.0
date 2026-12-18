@@ -30,7 +30,6 @@ calculate_sensitivity <- function(
   bootstrap = TRUE,
   samples = 10000
 ) {
-
   #subset by attribute
   attribute.list <- split(species_attributes, species_attributes$Attribute.Name) #make list of data frames with one data frame per list
   a.scores <- lapply(

@@ -16,6 +16,6 @@ calculate_bootstrap_certainty <- function(bootstrap_scores, expert_scores) {
 
   expert_scores <- c(expert_scores, certainty)
   names(expert_scores) <- c("Expert Score", 'Certainty')
-  
+
   return(expert_scores)
 }
