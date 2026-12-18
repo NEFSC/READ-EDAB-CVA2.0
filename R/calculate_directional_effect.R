@@ -9,7 +9,7 @@
 #'
 #'@export
 
-calculate_directionality <- function(
+calculate_directional_effect <- function(
   species,
   bootstrap = TRUE,
   samples = 10000

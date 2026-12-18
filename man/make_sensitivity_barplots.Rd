@@ -11,7 +11,6 @@ make_sensitivity_barplots(
   data,
   species,
   plots_name,
-  sensitivity = TRUE,
   plot_data_quality = FALSE,
   plot_legend = TRUE,
   preliminary = TRUE,
@@ -25,8 +24,6 @@ make_sensitivity_barplots(
 \item{species}{list of all the species in the order you want them to appear in the plots}
 
 \item{plots_name}{desired name of plot file. file extension not needed.}
-
-\item{sensitivity}{TRUE indicates sensitivity attribute scores should be plotted. FALSE indicates exposure factor scores should be plotted}
 
 \item{plot_data_quality}{TRUE indicates the average data quality for each attribute should be printed on the plot, FALSE indicates this should not be printed on the plot}
 

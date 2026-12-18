@@ -28,7 +28,7 @@ calculate_sdm_variable_importance(
 
 \item{var_names}{a vector of covariate names to use in the desired model. Should match some or all of the column names in \code{se}.}
 
-\item{model}{one of the following indicating the desired model to calculate variable importance for: gam, maxent, brt, rf, or sdmtmb}
+\item{model}{one of the following indicating the desired model to calculate variable importance for: gam, maxent, brt, or sdmtmb}
 }
 \value{
 a vector of the variable importance for the given model. Each model calculates these differently, so the values should be normalized in order to compare across models.

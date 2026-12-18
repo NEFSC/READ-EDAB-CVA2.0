@@ -57,8 +57,8 @@ calculate_distribution_shift <- function(
     x_quantiles <- get_edges(x_val, w_val, probs = c(trailing_p, leading_p))
 
     # Calculate exact KDEs
-    kde_core <- get_kde(r_single, level = core_p)
-    kde_all <- get_kde(r_single, level = range_p)
+    kde_core <- get_contour(r_single, level = core_p)
+    kde_all <- get_contour(r_single, level = range_p)
 
     #Calculate KDE areas
     kde_core_area <- sum(terra::expanse(kde_core, unit = 'km'))

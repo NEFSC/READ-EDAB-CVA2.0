@@ -12,15 +12,11 @@ Imports:
     stats,
     ncdf4,
     caret,
-    sf,
     sdmTMB,
-    sp,
     EFHSDM,
     terra,
-    meteo,
     dismo,
     gbm,
-    gstat,
     graphics,
     utils,
     dplyr,
@@ -30,7 +26,6 @@ Imports:
     ggplot2, 
     purrr, 
     broom, 
-    pROC, 
     maxnet
 Suggests: 
     DBI,

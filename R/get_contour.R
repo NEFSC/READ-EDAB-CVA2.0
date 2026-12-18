@@ -1,16 +1,16 @@
-#' @title Calculate leading and trailing edges of species distributions
+#' @title Calculate Suitability Contours
 #' @description
-#' calculate trailing and leading edges of species distributions using cumulative density function
+#' Calculate suitability contours for a given probability of species distributions using cumulative density function
 #'
 #' @param r_single a spatRaster with one layer
-#' @param level the probability to calculate KDE for
+#' @param level the probability to calculate contour for
 #'
-#' @return a polygon representing the KDE at the given probability
+#' @return a polygon representing the contour at the given probability
 #'
 #'@export
 #'
 
-get_kde <- function(r_single, level) {
+get_contour <- function(r_single, level) {
   # 1. Calculate sum over non-NA cells
   total_val <- terra::global(r_single, "sum", na.rm = TRUE)$sum
   if (is.na(total_val) || total_val == 0) {
