@@ -121,7 +121,7 @@ Downstream wrapper functions were designed to work with ranked exposure values s
 
 # Species-Specific Factor Exposure 
 
-Once exposure has been ranked for each month, ranks are averaged spatially across months. The ensemble species distribution model is used as weights in this average to account for predicted habitat use. 
+Once exposure has been ranked for each month, ranks are averaged spatially or temporally. The ensemble species distribution model is used as weights in this average to account for predicted habitat use. 
 
 The `make_variable_exposure()` function provides the functionality to calculate exposure for each provided climate factor across time or space with the `type` argument. 
 
