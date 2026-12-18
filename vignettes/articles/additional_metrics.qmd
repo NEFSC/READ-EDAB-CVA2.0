@@ -52,11 +52,11 @@ As with the sensitivity functions, these can be used in a `lapply`/`mapply` work
 #| eval: false
 #create list of data.frames for each species/stock
 species.data.list <- split(direct, direct$Species)
-species.direct <- lapply(species.data.list, calculate_directionality, bootstrap = F) #calculate directional effect w/o bootstrap
-direct.bootstrap <- lapply(species.data.list, calculate_directionality, bootstrap = T) #calculate directional effect with bootstrap to calculate certainty
+species.direct <- lapply(species.data.list, calculate_directional_effect, bootstrap = F) #calculate directional effect w/o bootstrap
+direct.bootstrap <- lapply(species.data.list, calculate_directional_effect, bootstrap = T) #calculate directional effect with bootstrap to calculate certainty
 
 #get certainty
-direct.certainty <- mapply(calculate_directionality_certainty, direct.bootstrap, species.direct, SIMPLIFY = F)
+direct.certainty <- mapply(calculate_bootstrap_certainty, direct.bootstrap, species.direct, SIMPLIFY = F)
 directDF <- do.call(rbind, direct.certainty) #convert list of vectors to a data.frame
 ```
 

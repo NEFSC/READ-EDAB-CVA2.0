@@ -108,7 +108,7 @@ pa.merged <- merge_fisheries_dfs(here::here("SDMs/TargetSpecies/input_csvs"))
 There are two wrapper functions to build and combine the fisheries data frames.
 
 #### Build Data Frames
-[`save_df_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) provides a wrapper for `build_fisheries_df()`:
+[`build_df_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) provides a wrapper for `build_fisheries_df()`:
 
 ```{r}
 #| eval: false
@@ -162,7 +162,7 @@ for (x in 1:nrow(spp.list)) {
 future::plan(multisession, workers = 8)
 checks <- furrr::future_map(
   1:nrow(args),
-  ~ save_df_wrapper(
+  ~ build_df_wrapper(
     csv_name = args$source[.x],
     spp = args$spp[.x],
     spp_names = args$all_names[.x],
@@ -187,7 +187,7 @@ The arguments data.frame relies on two preexisting files:
 
 Similar to sources, the above code also generates a TRUE/FALSE binary vector to flag which data sources are considered observer datasets and need to be filtered before they are matched to the desired grid. This vector (`is.obs.key`) needs to have the same length as the number of columns in `sources`.
 
-[`save_df_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) saves the produced data frames in `here::here('SDMs/TargetSpecies/input_csvs)` as a csv file. The resulting file has the same name as the source file used to produce it. 
+[`build_df_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) saves the produced data frames in `here::here('SDMs/TargetSpecies/input_csvs)` as a csv file. The resulting file has the same name as the source file used to produce it. 
 
 #### Combining Data Frames
 
@@ -373,7 +373,7 @@ dfC <- remove_corr(df,
 ```
 
 ### Wrapper Function
-The function [`prepare_dataframe_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) serves as a wrapper for `match_fisheries_environment_data()` and `remove_corr()`. This function loads in the combined species presence-absence csv from `combine_fisheries_dfs_wrapper()`/`merge_fisheries_dfs()` and the normalized environmental data from `normalize_model_data()`. 
+The function [`merge_fisheries_env_wrapper`](https://github.com/NOAA-EDAB/READ-EDAB-CVA2.0-Workflows/tree/main/wrapper_functions) serves as a wrapper for `match_fisheries_environment_data()` and `remove_corr()`. This function loads in the combined species presence-absence csv from `combine_fisheries_dfs_wrapper()`/`merge_fisheries_dfs()` and the normalized environmental data from `normalize_model_data()`. 
 
 ```{r}
 #| eval: false
@@ -389,7 +389,7 @@ options(future.globals.maxSize = Inf) #remove check for sharing large files so t
 plan(multisession, workers = 4)
 combs <- future_map(
   1:nrow(spp.list),
-  ~ prepare_dataframe_wrapper(
+  ~ merge_fisheries_env_wrapper(
     name = spp.list$Name[.x],
     short_names = var.list$Short.Name,
     release = 'r20250715',

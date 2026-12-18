@@ -121,7 +121,7 @@ preds <- make_sdm_predictions(
 
 ## Assessing the Model 
 
-Finally, the component models are assessed using Area under the Receiver Operator Curve (AUC). The `calculate_sdm_auc()` function has the option to calculate this metric based on cross-validation (`data_type = 'cv'`) results or an external dataset not used to train the model (`data_type = 'external'`). For the CVA2.0, we use the latter method. 
+Finally, the component models are assessed using Area under the Receiver Operator Curve (AUC). The `calculate_sdm_auc()` function calculates this metric on an external dataset not used to train the model. 
 
 ```{r}
 #| eval: false
@@ -130,7 +130,6 @@ dfTest <- read.csv('test.csv') #load in your test dataset
 
 ev <- calculate_sdm_auc(
               model = 'sdmtmb',
-              data_type = 'external',
               data = dfTest,
               prediction_rasters = preds
             )

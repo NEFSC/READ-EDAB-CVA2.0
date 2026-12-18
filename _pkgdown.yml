@@ -24,54 +24,58 @@ navbar:
           href: articles/additional_metrics.html
 
 reference:
-- title: "Calculations"
-  desc: "Functions used to calculate scores and metrics"
+- title: "Data Preparation Functions"
+  desc: "Functions used to pull, standardize, and combine fisheries and environmental datasets"
 - contents:
-  - apply_sensitivity_logic_rule
-  - avg_model_data
-  - build_sdm
-  - starts_with("calculate_")
-  - pseudo_r2_brt
-  - calculate_directionality
-  - get_edges
-  - get_kde
-- title: "Create Outputs"
-  desc: "Functions used to create figures, tables and output files"
-- contents:
-  - starts_with("make_")
-  - starts_with("plot_")
-- title: "Data Processing"
-  desc: "Functions used to pull and process data"
-- contents:
-  - build_fisheries_raster
-  - build_fisheries_df
-  - match_guilds
-  - match_pa_model_rasters
-  - match_fisheries_environment_data
-  - merge_fisheries_rasters
-  - merge_fisheries_dfs
-  - normalize_model_data
-  - normalize_variable_importance
-  - predict_to_raster
-  - starts_with("pull_")
-  - rank_exposure
-  - raster_to_df
-  - remove_corr
-  - set_binary_pa
   - standardize_fisheries_data
-- title: "Statistics & Evaluation"
-  desc: "Functions used to calculate statistics and analyze outputs"
-- contents:
-  - bhatt_coeff_brt
-  - bhattacharyya_stat_brt
-  - cross_validate_sdm
-  - eval_brt
-  - eval_kfold_brt
-  - evaluate_ensemble
-  - evaluate_sdm
-  - save_auc_brt
-  - save_tss_brt
+  - build_fisheries_df
+  - merge_fisheries_dfs
+  - pull_mom6_hindcast
+  - pull_mom6_forecast
+  - avg_model_data
   - sd_model_data
+  - normalize_model_data
+  - match_fisheries_environment_data
+  - remove_corr
+- title: "Building Species Distribution Models"
+  desc: "Functions used to build, evaluate, and predict species distribution models"
+- contents:
+  - build_sdm
+  - calculate_sdm_variable_importance
+  - normalize_variable_importance
+  - make_sdm_predictions
+  - calculate_sdm_auc
+- title: "Calculate Exposure, Sensitivity, and Vulnerability"
+  desc: "Functions used to calculate and summarize exposure, sensitivity, and vulnerability scores"
+- contents:
+  - make_stock_polygons
+  - calculate_raw_exposure
+  - rank_exposure
+  - make_variable_exposure
+  - make_total_exposure
+  - calculate_attribute_score
+  - apply_sensitivity_logic_rule
+  - calculate_sensitivity
+  - make_sensitivity_raster
+  - calculate_vulnerability
+  - make_summary_table
+- title: "Calculate certainty Metrics"
+  desc: "Functions used to calculate metrics to estimate certainty in the results"
+- contents:
+  - calculate_model_confidence
+  - calculate_data_quality
+  #- calculate_bootstrap_certainty
+- title: "Calculate Additional Metrics"
+  desc: "Functions used to calculate directional effect and distribution shifts"
+- contents:
+ # - calculate_directional_effect
+  - calculate_directionality
+  - calculate_distribution_shift
+- title: "Plot Results"
+  desc: "Functions used to plot results"
+- contents:
+  - starts_with("plot_")
+  - make_sensitivity_barplots
 - title: "Helper Functions"
   desc: "Functions used within other functions to help with mundane tasks"
 - contents:
@@ -81,6 +85,34 @@ reference:
   - split_species_stocks
   - force_wide
   - repair_names
+  - bhatt_coeff_brt
+  - bhattacharyya_stat_brt
+  - save_auc_brt
+  - save_tss_brt
+  - get_edges
+  - get_kde
+ # - get_contours
+- title: "Depreciated Functions"
+  desc: "Do not use"
+- contents:
+  - build_fisheries_raster
+  - match_pa_model_rasters
+  - merge_fisheries_rasters
+  - predict_to_raster
+  - raster_to_df
+  - set_binary_pa
+  - calculate_sensitivity_certainty
+  - calculate_directionality_certainty
+  - cross_validate_sdm
+  - evaluate_ensemble
+  - evaluate_sdm
+  - eval_brt
+  - eval_kfold_brt
+  - make_evaluation_csv
+  - make_sdm_reports
+  - match_guilds
+  - pseudo_r2_brt
+  - pull_sdm_preds
 
 articles:
   - title: Articles
