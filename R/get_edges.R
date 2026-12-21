@@ -10,17 +10,20 @@
 #'
 #'@export
 
-get_edges <- function(coords, weights, probs = c(0.05, 0.95)) {
-  # 1. Sort coordinates in ascending order
-  ord <- order(coords)
-  coords_sorted <- coords[ord]
-  weights_sorted <- weights[ord]
-
-  # 2. Compute the cumulative density distribution (normalized from 0 to 1 by the total sum of the weights)
-  cum_weights <- cumsum(weights_sorted) / sum(weights_sorted)
-
-  # 3. Find the coordinate values corresponding to the target probabilities
-  sapply(probs, function(p) {
-    coords_sorted[which(cum_weights >= p)[1]]
-  })
+get_edges <- function(coord, w, probs = c(0.05, 0.95)) {
+  # Sum weights across each unique raster row (y) or column (x)
+  w_by_coord <- tapply(w, coord, sum)
+  u_coord    <- as.numeric(names(w_by_coord))
+  ord        <- order(u_coord)
+  u_coord    <- u_coord[ord]
+  u_w        <- as.numeric(w_by_coord[ord])
+  
+  if (length(u_coord) == 1L) return(rep(u_coord, length(probs)))
+  
+  # Estimate cell width and interpolate cumulative weight across cell edges
+  d      <- stats::median(diff(u_coord))
+  breaks <- c(u_coord[1] - d / 2, u_coord + d / 2)
+  cum_p  <- c(0, cumsum(u_w) / sum(u_w))
+  
+  stats::approx(x = cum_p, y = breaks, xout = probs, ties = "ordered")$y
 }
