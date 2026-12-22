@@ -103,8 +103,8 @@ plot_distribution_shift_drivers <- function(
           lubridate::year(metrics$timestamp[i]),
           sep = ' '
         ),
-        cex = 3, 
-        col = 'white', 
+        cex = 3,
+        col = 'white',
         font = 2
       )
 

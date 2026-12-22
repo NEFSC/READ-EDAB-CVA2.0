@@ -71,7 +71,7 @@ plot_variable_radars <- function(
     width = 9,
     height = 8
   )
-  graphics::par(mar = c(4.5,2,2,2), xpd = NA)
+  graphics::par(mar = c(4.5, 2, 2, 2), xpd = NA)
 
   fmsb::radarchart(
     as.data.frame(variable_importance),
@@ -105,7 +105,7 @@ plot_variable_radars <- function(
     units = 'in',
     res = 300
   )
-  graphics::par(mar = c(4.5,2,2,2), xpd = NA)
+  graphics::par(mar = c(4.5, 2, 2, 2), xpd = NA)
   fmsb::radarchart(
     as.data.frame(variable_importance),
     pfcol = scales::alpha(col, 0.2),
