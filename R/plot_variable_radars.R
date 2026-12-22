@@ -68,9 +68,10 @@ plot_variable_radars <- function(
 
   grDevices::pdf(
     paste0(fig_name, ".pdf"),
-    width = 8,
+    width = 9,
     height = 8
   )
+  graphics::par(mar = c(4.5, 2, 2, 2), xpd = NA)
 
   fmsb::radarchart(
     as.data.frame(variable_importance),
@@ -84,12 +85,14 @@ plot_variable_radars <- function(
 
   if (np > 1) {
     graphics::legend(
-      'bottomright',
+      'bottom',
       legend = rownames(variable_importance)[3:nrow(variable_importance)],
       lty = 1,
       col = col,
       pch = 15:(15 + (np - 1)),
-      bty = 'n'
+      bty = 'n',
+      horiz = T,
+      inset = c(0, -0.1)
     )
   }
 
@@ -97,12 +100,12 @@ plot_variable_radars <- function(
 
   grDevices::png(
     paste0(fig_name, ".png"),
-    width = 8,
+    width = 9,
     height = 8,
     units = 'in',
     res = 300
   )
-
+  graphics::par(mar = c(4.5, 2, 2, 2), xpd = NA)
   fmsb::radarchart(
     as.data.frame(variable_importance),
     pfcol = scales::alpha(col, 0.2),
@@ -115,12 +118,14 @@ plot_variable_radars <- function(
 
   if (np > 1) {
     graphics::legend(
-      'bottomright',
+      'bottom',
       legend = rownames(variable_importance)[3:nrow(variable_importance)],
       lty = 1,
       col = col,
       pch = 15:(15 + (np - 1)),
-      bty = 'n'
+      bty = 'n',
+      horiz = T,
+      inset = c(0, -0.1)
     )
   }
 

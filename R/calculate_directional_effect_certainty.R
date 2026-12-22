@@ -1,4 +1,4 @@
-#' @title Calculate Certainty on Bootstrapped Directionality Scores
+#' @title Calculate Certainty on Bootstrapped Directional Effect Scores
 #' @description Calculates certainty - the percentage of bootstrapped values that match expert scores - on directionality
 #'
 #' @param bootstrap_scores output from \code{calculate_directionality(bootstrap = TRUE)}
@@ -8,7 +8,7 @@
 #'
 #'@export
 
-calculate_directionality_certainty <- function(
+calculate_directional_effect_certainty <- function(
   bootstrap_scores,
   directionality_scores
 ) {

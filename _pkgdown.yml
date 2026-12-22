@@ -12,9 +12,7 @@ reference:
   - build_sdm
   - starts_with("calculate_")
   - pseudo_r2_brt
-  - calculate_directionality
-  - get_edges
-  - get_kde
+  - starts_with("get_")
 - title: "Create Outputs"
   desc: "Functions used to create figures, tables and output files"
 - contents:
@@ -23,32 +21,22 @@ reference:
 - title: "Data Processing"
   desc: "Functions used to pull and process data"
 - contents:
-  - build_fisheries_raster
   - build_fisheries_df
-  - match_guilds
-  - match_pa_model_rasters
   - match_fisheries_environment_data
-  - merge_fisheries_rasters
   - merge_fisheries_dfs
   - normalize_model_data
   - normalize_variable_importance
-  - predict_to_raster
   - starts_with("pull_")
   - rank_exposure
-  - raster_to_df
   - remove_corr
-  - set_binary_pa
   - standardize_fisheries_data
 - title: "Statistics & Evaluation"
   desc: "Functions used to calculate statistics and analyze outputs"
 - contents:
   - bhatt_coeff_brt
   - bhattacharyya_stat_brt
-  - cross_validate_sdm
   - eval_brt
   - eval_kfold_brt
-  - evaluate_ensemble
-  - evaluate_sdm
   - save_auc_brt
   - save_tss_brt
   - sd_model_data

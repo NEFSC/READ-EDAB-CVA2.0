@@ -24,11 +24,6 @@ plot_distribution_shift_drivers <- function(
 ) {
   gifski::save_gif(
     expr = for (i in 1:nrow(metrics)) {
-      graphics::layout(
-        matrix(c(1, 1, 1, 1, 2, 4, 3, 5), byrow = F, nrow = 2, ncol = 4),
-        heights = c(3, 3),
-        widths = c(1, 1, 1, 1)
-      )
       graphics::par(mar = c(5, 5, 3, 2), oma = c(0, 0, 0, 0))
       #map of habitat shifts
       terra::plot(
@@ -72,15 +67,15 @@ plot_distribution_shift_drivers <- function(
 
       #Add tick text on top of bar
       tick_vals <- seq(0, 1, length.out = 5)
-      graphics::text(x = tick_x, y = 36 + 0.25, labels = tick_vals, cex = 2)
+      graphics::text(x = tick_x, y = 36 + 0.25, labels = tick_vals, cex = 1.25)
 
       #Add title above tick text
       graphics::text(
         x = mean(c(-73, -65.5)),
         y = 36 + 0.5,
         labels = "Probability of Occurrence",
-        cex = 2.5,
-        font = 2
+        cex = 1.5,
+        font = 1
       )
 
       #abline(v = seq(-76,66,by=2), h = seq(36,44,by = 2), lwd = 0.5, lty = 3, col = 'grey')
@@ -101,14 +96,16 @@ plot_distribution_shift_drivers <- function(
       terra::polys(coastline, col = 'grey25')
 
       graphics::text(
-        -76,
+        -75.5,
         44,
         paste(
           month.abb[lubridate::month(metrics$timestamp[i])],
           lubridate::year(metrics$timestamp[i]),
           sep = ' '
         ),
-        cex = 4
+        cex = 3,
+        col = 'white',
+        font = 2
       )
 
       terra::add_legend(
@@ -119,124 +116,11 @@ plot_distribution_shift_drivers <- function(
         col = c('black', 'black', 'red'),
         legend = c("Core Habitat", 'Range', "Weighted Centroid"),
         bty = 'n',
-        cex = 2.5
-      )
-
-      #change in leading edges
-      #latitude
-      plot(
-        leading_edge_y ~ timestamp,
-        data = metrics,
-        t = 'n',
-        pch = 19,
-        ylab = 'Latitude',
-        cex.axis = 1.5,
-        cex.lab = 1.75,
-        xlab = '',
-        main = 'Northern Edge',
-        cex.main = 1.75
-      )
-      graphics::lines(
-        leading_edge_y ~ timestamp,
-        data = metrics[1:i, ],
-        t = 'b',
-        pch = 19,
-        col = 'grey'
-      )
-      graphics::points(
-        leading_edge_y ~ timestamp,
-        data = metrics[i, ],
-        pch = 19,
-        cex = 2,
-        col = 'red4'
-      )
-
-      #longitude
-      plot(
-        leading_edge_x ~ timestamp,
-        data = metrics,
-        t = 'n',
-        pch = 19,
-        ylab = 'Longitude',
-        cex.axis = 1.5,
-        cex.lab = 1.75,
-        xlab = '',
-        main = 'Eastern Edge',
-        cex.main = 1.75
-      )
-      graphics::lines(
-        leading_edge_x ~ timestamp,
-        data = metrics[1:i, ],
-        t = 'b',
-        pch = 19,
-        col = 'grey'
-      )
-      graphics::points(
-        leading_edge_x ~ timestamp,
-        data = metrics[i, ],
-        pch = 19,
-        cex = 2,
-        col = 'red4'
-      )
-
-      #change in trailing edges
-      #latitude
-      plot(
-        trailing_edge_y ~ timestamp,
-        data = metrics,
-        t = 'n',
-        pch = 19,
-        ylab = 'Latitude',
-        cex.axis = 1.5,
-        cex.lab = 1.75,
-        xlab = 'Year',
-        main = 'Southern Edge',
-        cex.main = 1.75
-      )
-      graphics::lines(
-        trailing_edge_y ~ timestamp,
-        data = metrics[1:i, ],
-        t = 'b',
-        pch = 19,
-        col = 'grey'
-      )
-      graphics::points(
-        trailing_edge_y ~ timestamp,
-        data = metrics[i, ],
-        pch = 19,
-        cex = 2,
-        col = 'red4'
-      )
-
-      #longitude
-      plot(
-        trailing_edge_x ~ timestamp,
-        data = metrics,
-        t = 'n',
-        pch = 19,
-        ylab = 'Longitude',
-        cex.axis = 1.5,
-        cex.lab = 1.75,
-        xlab = 'Year',
-        main = 'Western Edge',
-        cex.main = 1.75
-      )
-      graphics::lines(
-        trailing_edge_x ~ timestamp,
-        data = metrics[1:i, ],
-        t = 'b',
-        pch = 19,
-        col = 'grey'
-      )
-      graphics::points(
-        trailing_edge_x ~ timestamp,
-        data = metrics[i, ],
-        pch = 19,
-        cex = 2,
-        col = 'red4'
+        cex = 1.5,
+        lwd = 3
       )
     },
-    width = 1440,
+    width = 720,
     height = 720,
     delay = 0.25,
     loop = T,

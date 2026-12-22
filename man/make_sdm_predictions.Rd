@@ -20,7 +20,7 @@ make_sdm_predictions(
 \arguments{
 \item{mod}{the output from \code{make_sdm} - only used for ensemble}
 
-\item{model}{one of the following indicating the desired model to calculate variable importance for: gam, maxent, brt, rf, sdmtmb, or ens}
+\item{model}{one of the following indicating the desired model to calculate variable importance for: gam, maxent, brt, sdmtmb, or ens}
 
 \item{rasts}{for component models (GAM/MAXENT/RF/BRT/SDMTMB) list of spatRasters corresponding to the environmental covariates used to build the models. The number of layers in each spatRaster should be the same and correspond to the length of the timeseries for the models to be predicted on. For the Ensemble, a list of spatRasters containing the predicted values for each of the component models. The length of the list should be equal to the length of \code{weights}}
 
