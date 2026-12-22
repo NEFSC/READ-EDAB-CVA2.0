@@ -27,9 +27,6 @@ plot_distribution_shifts <- function(
   dev_w <- 10.0
   dev_h <- 4.8
   
-  # Ensure chronological ordering for line and polygon drawing
-  timeseries <- timeseries[order(timeseries$timestamp), ]
-  
   # Convert start/end years to full-year bounds matching timestamp's class
   to_x_bound <- function(yr, is_start = TRUE) {
     if (inherits(timeseries$timestamp, "Date")) {

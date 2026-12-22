@@ -100,8 +100,8 @@ plot_total_map_timeseries <- function(
     if (!is.null(map)) {
       pal <- switch(
         metric,
-        'exposure' = 'dense',
-        'sensitivity' = 'amp',
+        'exposure' = 'thermal',
+        'sensitivity' = 'algae',
         'vulnerability' = 'matter'
       )
 

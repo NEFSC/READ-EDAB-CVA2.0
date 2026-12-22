@@ -52,7 +52,7 @@ plot_variable_map_timeseries <- function(
           data[[y]],
           type = 'continuous',
           range = c(1, 4),
-          col = cmocean::cmocean('deep')(64),
+          col = cmocean::cmocean('thermal')(64),
           mar = c(2.5, 2.5, 1.5, 0.5), # Explicitly set margins inside terra::plot
           legend = TRUE,
           xlab = expression('Longitude (' * degree * ')'),
@@ -93,7 +93,7 @@ plot_variable_map_timeseries <- function(
       #      data[[y]],
       #     type = 'continuous',
       #    range = c(1, 4),
-      #   col = cmocean::cmocean('deep')(64),
+      #   col = cmocean::cmocean('thermal')(64),
       #  mar = c(2.5, 2.5, 1.5, 0.5), # Explicitly set margins inside terra::plot
       # legend.only = TRUE, # <-- Draws only the legend elements
       #        plg = list(
